@@ -379,7 +379,7 @@ function loading(on, msg, pct){ $('#loading').classList.toggle('show', !!on); if
 /* ---------------- state ---------------- */
 let pdf = null, pages = [], observer = null, currentPage = 1, renderedOrder = [];
 const LOW = matchMedia('(pointer:coarse)').matches || innerWidth < 820 || ((navigator.deviceMemory||8) <= 4);   // phone / weak device profile
-const MAX_RENDERED = LOW ? 4 : 10;
+const MAX_RENDERED = LOW ? 3 : 10;
 let zoom = 1;
 const mctx = document.createElement('canvas').getContext('2d');
 
@@ -479,7 +479,8 @@ const readBtn = $('#readBtn');
 function setReadUI(on){ readBtn.textContent = on ? '⏹ إيقاف القراءة' : '▶ اقرأ من الصفحة الحالية'; readBtn.classList.toggle('primary', !on); }
 function stopReading(){ if (reading) { reading.stop = true; reading = null; stopSpeech(); setReadUI(false); } }
 async function waitRendered(p){
-  for (let k=0; k<80 && !p.rendered; k++) { renderPage(p); await new Promise(r=>setTimeout(r,150)); }
+  p._force = true;
+  try { for (let k=0; k<80 && !p.rendered; k++) { renderPage(p); await new Promise(r=>setTimeout(r,150)); } } finally { p._force = false; }
   return p.rendered;
 }
 async function readFrom(p, sid){
@@ -544,6 +545,8 @@ async function computeScan(){
       const pg = await doc.getPage(i); const c = await pg.getTextContent();
       if (c.items.some(it=>it.str && it.str.trim())) c.items.forEach(it => (it.str||'').split(/\s+/).forEach(t => addBookWord(set, t, caps)));
       else need.push(i);
+      if (pages[i-1] && !pages[i-1].rendered && !pages[i-1].rendering) { try{ pg.cleanup(); }catch(e){} }
+      if (LOW && i%5===0) await sleep(40);
     }
     if (doc!==pdf) return null;
     scan = { id, need, set, caps }; return scan;
@@ -870,6 +873,7 @@ async function openBuffer(buf, name, id, startPage){
     pdf = await pdfjsLib.getDocument({ data: buf, disableFontFace: true, useSystemFonts: true, cMapUrl: CDN+'cmaps/', cMapPacked: true, standardFontDataUrl: CDN+'standard_fonts/', wasmUrl: CDN+'wasm/' }).promise;
     curId = id; loading(true, 'برسم الصفحات…', 85);
     $('#empty').hidden = true;
+    pages.forEach(p => { if (p.rendered || p.rendering) unrender(p); }); queue.clear();
     pagesEl.innerHTML = ''; pages = []; renderedOrder = [];
     if (observer) observer.disconnect();
     document.title = name.replace(/\.pdf$/i,'') + ' — كتاب تفاعلي';
@@ -893,7 +897,7 @@ async function openBuffer(buf, name, id, startPage){
     if (typeof updateNoteDot==='function') updateNoteDot(); if (typeof noteOpen!=='undefined' && noteOpen) loadNote();
     refreshBankCov(); if (bankScope==='book' && bankOpen) loadBookScope();
     scan = null; analyzing = null; $('#txtCov').textContent=''; refreshBookSel(); setTimeout(() => { if (curId===id) refreshText().then(refreshCov); }, 1500);
-    (async () => { for (const p of pages) { if (!p.proxy) { try { p.proxy = await pdf.getPage(p.num); } catch(e){ return; } const v=p.proxy.getViewport({scale:1}); if (Math.abs(v.width-p.w)>1||Math.abs(v.height-p.h)>1){ p.w=v.width; p.h=v.height; sizePage(p); } } } })();
+    (async () => { for (const p of pages) { if (p.num%5===0) await bulkYield(); if (!p.proxy) { try { p.proxy = await pdf.getPage(p.num); } catch(e){ return; } const v=p.proxy.getViewport({scale:1}); if (Math.abs(v.width-p.w)>1||Math.abs(v.height-p.h)>1){ p.w=v.width; p.h=v.height; sizePage(p); } } } })();
   } catch(e){
     console.error(e); loading(false);
     toast(e && e.name==='PasswordException' ? 'الملف محمي بكلمة سر' : 'مقدرتش أفتح الملف — '+(e&&e.message||''), 5000);
@@ -923,9 +927,9 @@ let rt; addEventListener('resize', () => { clearTimeout(rt); rt=setTimeout(()=>{
 /* page indicator */
 let raf=0;
 addEventListener('scroll', () => { if (raf) return; raf=requestAnimationFrame(() => { raf=0; if(!pages.length) return;
-  const mid = scrollY + innerHeight*0.35; let cur=1;
-  for (const p of pages){ if (p.el.offsetTop <= mid) cur = p.num; else break; }
-  for (const p of pages){ const r=p.el.getBoundingClientRect(); if (r.bottom>-innerHeight*(LOW?0.8:1.5) && r.top<innerHeight*(LOW?1.4:2.5) && !p.rendered && !p.rendering) renderPage(p); }
+  lastScrollT = Date.now();
+  const cur = pageAt(scrollY + innerHeight*0.35);
+  for (const p of around(cur)) if (!p.rendered && !p.rendering && near(p, LOW?0.5:1.5)) renderPage(p);
   if (cur!==currentPage){ currentPage=cur; $('#pageNo').value=cur; if (typeof bankFollow==='function') bankFollow(); if (typeof noteFollow==='function') noteFollow(); clearTimeout(window.__pt); const id=curId; window.__pt=setTimeout(()=>{ if(id) setMeta(id,{page:cur}); },600); }
 }); }, {passive:true});
 $('#pageNo').onchange = () => { const n=Math.max(1,Math.min(pages.length,+$('#pageNo').value||1)); if (pages[n-1]) scrollTo({top:pages[n-1].el.offsetTop-70}); };
@@ -933,12 +937,48 @@ $('#pageNo').onchange = () => { const n=Math.max(1,Math.min(pages.length,+$('#pa
 /* ---------------- rendering a page ---------------- */
 function unrender(p){
   if (popEls.length && p.el.contains(pop)) closePop();
+  p._gen = (p._gen||0)+1; if (p.rendering) { try{ p._rt && p._rt.cancel(); }catch(e){} p.rendering=false; fgRender.delete(p.num); }
+  p.el.querySelectorAll('canvas').forEach(c=>{ c.width=0; c.height=0; });
   p.el.querySelectorAll('canvas,.tl,.ocrtag').forEach(n=>n.remove());
-  p.rendered=false; p.words=[];
+  p.rendered=false; p.words=[]; p.content=null; p._tag=null; p._rt=null; freePage(p);
   const ph=p.el.querySelector('.ph'); if(!ph){ const d=document.createElement('div'); d.className='ph'; d.textContent='صفحة '+p.num; p.el.appendChild(d); }
   renderedOrder = renderedOrder.filter(x=>x!==p);
 }
-async function renderPage(p){
+const topWin = (() => { try { return window.top.document ? window.top : window; } catch(e){ return window; } })();
+const pinch = () => Math.max(1, Math.min(2.5, (topWin.visualViewport && topWin.visualViewport.scale) || 1));
+let pinchT = 0;
+if (topWin.visualViewport) topWin.visualViewport.addEventListener('resize', () => { clearTimeout(pinchT); pinchT = setTimeout(() => {
+  const z = pinch();
+  for (const p of [...renderedOrder]) if (p.rendered && Math.abs((p._pz||1)-z) > 0.3) { if (near(p, 0)) { if (reading) continue; unrender(p); renderPage(p); } else unrender(p); }
+}, 450); });
+let lastScrollT = 0, drawing = 0, pumpT = 0; const queue = new Set();
+function near(p, k){ const r=p.el.getBoundingClientRect(); return r.bottom > -innerHeight*k && r.top < innerHeight*(1+k); }
+function pageAt(y){ let lo=0, hi=pages.length-1; while (lo<hi){ const m=(lo+hi+1)>>1; if (pages[m].el.offsetTop<=y) lo=m; else hi=m-1; } return lo+1; }
+const around = n => pages.slice(Math.max(0,n-4), n+4);
+function freePage(p){ try{ p.proxy && p.proxy.cleanup(); }catch(e){} }
+function renderPage(p){ if (!p || p.rendered || p.rendering) return; queue.add(p); schedule(60); }
+function schedule(ms){ if (!pumpT) pumpT = setTimeout(pump, ms); }
+function pump(){
+  pumpT = 0;
+  if (Date.now()-lastScrollT < 160) return schedule(170);               // wait until the finger stops
+  for (const p of queue) if (!pages.includes(p) || p.rendered || p.rendering || !(p._force || near(p, 1))) queue.delete(p);
+  const max = LOW ? 1 : 3;
+  while (drawing < max && queue.size) {
+    const p = [...queue].sort((a,b)=>Math.abs(a.el.getBoundingClientRect().top)-Math.abs(b.el.getBoundingClientRect().top))[0];
+    queue.delete(p); drawing++;
+    let freed = false; const free = () => { if (!freed) { freed = true; drawing--; if (queue.size) schedule(20); } };
+    drawPage(p, free).finally(free);
+  }
+}
+function evict(keep){
+  for (const x of [...renderedOrder]) if (x!==keep && !near(x, LOW?2:4)) unrender(x);
+  while (renderedOrder.length > MAX_RENDERED) {
+    const c = renderedOrder.filter(x => x!==keep && !near(x, 0));
+    if (!c.length) break;
+    unrender(c.sort((a,b)=>Math.abs(b.num-currentPage)-Math.abs(a.num-currentPage))[0]);
+  }
+}
+async function drawPage(p, free){
   if (p.rendered || p.rendering) return;
   p.rendering = true; const gen = p._gen = (p._gen||0) + 1; p._rs = Date.now(); p._stage = 'render'; fgRender.set(p.num, p._rs);
   const myZoom = zoom;
@@ -947,7 +987,9 @@ async function renderPage(p){
     if (p._gen!==gen) return;
     const vp = p.proxy.getViewport({ scale: zoom });
     p.el.style.width = Math.round(vp.width)+'px'; p.el.style.height = Math.round(vp.height)+'px';
-    const dpr = Math.min(window.devicePixelRatio||1, LOW ? 1.5 : 2.5);
+    const pz = pinch(); p._pz = pz;
+    let dpr = Math.min(window.devicePixelRatio||1, 3) * pz;
+    dpr = Math.min(dpr, Math.sqrt((LOW ? (pz>1 ? 8000000 : 5000000) : 12000000)/(vp.width*vp.height)));   // cap the pixels of one page
     const canvas = document.createElement('canvas');
     canvas.width = Math.floor(vp.width*dpr); canvas.height = Math.floor(vp.height*dpr);
     canvas.style.width = vp.width+'px'; canvas.style.height = vp.height+'px';
@@ -958,22 +1000,15 @@ async function renderPage(p){
     if (myZoom !== zoom) return;                                   // zoom changed while rendering (the watchdog redraws it)
     p.el.querySelectorAll('.ph').forEach(n=>n.remove());
     p.el.appendChild(canvas); p._stage = 'text';
+    renderedOrder = renderedOrder.filter(x=>x!==p); renderedOrder.push(p); evict(p);
     if (!p.content) p.content = await p.proxy.getTextContent();
     const hasText = p.content.items.some(it => it.str && it.str.trim());
     const layer = document.createElement('div'); layer.className='tl';
     p.el.appendChild(layer);
     if (hasText) buildTextLayer(p, vp, layer);
-    else await buildOcrLayer(p, vp, layer);
+    else { free(); await buildOcrLayer(p, vp, layer); }              // reading a picture page must not block drawing the others
+    if (p._gen!==gen) return;
     p.rendered = true;
-    renderedOrder.push(p);
-    while (renderedOrder.length > MAX_RENDERED) {
-      // drop the page farthest from the current one
-      let far = renderedOrder[0]; let fd = Math.abs(far.num-currentPage);
-      for (const x of renderedOrder) { const d=Math.abs(x.num-currentPage); if (d>fd){ far=x; fd=d; } }
-      { const r=far.el.getBoundingClientRect(); if (r.bottom>-innerHeight*(LOW?1:2) && r.top<innerHeight*(LOW?1.5:3)) break; }
-      if (far===p) break;
-      unrender(far);
-    }
   } catch(e){
     if (p._gen===gen && !(e && e.name==='RenderingCancelledException')) { console.error('render', p.num, e); toast('مشكلة في عرض صفحة '+p.num+': '+(e&&e.message||e), 6000); }
   }
@@ -983,9 +1018,8 @@ async function renderPage(p){
 setInterval(() => {
   if (!pages.length || document.hidden) return;
   const now = Date.now();
-  for (const p of pages) {
-    if (p.rendered) continue;
-    const r = p.el.getBoundingClientRect(); if (r.bottom < -innerHeight || r.top > innerHeight*2) continue;
+  for (const p of around(currentPage)) {
+    if (p.rendered || !near(p, 0.5)) continue;
     if (p.rendering) { if (p._stage==='render' && now - p._rs > 40000) { p._gen++; try { p._rt && p._rt.cancel(); } catch(e){} p.rendering = false; fgRender.delete(p.num); renderPage(p); } }
     else renderPage(p);
   }
@@ -1035,7 +1069,7 @@ function buildTextLayer(p, vp, layer){
 /* ---------------- OCR fallback for scanned books ---------------- */
 let ocrP = null, ocrChain = Promise.resolve();
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=()=>rej(new Error('script')); document.head.appendChild(s); }); }
-const OCR_N = LOW ? 2 : Math.min(4, Math.max(2, (navigator.hardwareConcurrency||4)-1));
+const OCR_N = LOW ? 1 : Math.min(4, Math.max(2, (navigator.hardwareConcurrency||4)-1));
 const FAST_LANG = 'https://tessdata.projectnaptha.com/4.0.0_fast';
 let ocrHookT = 0, ocrHook = null, ocrWorkers = [], ocrIdle = [], ocrWait = [], ocrCreating = 0, ocrScriptP = null;
 const ocrProg = new Map();
@@ -1071,6 +1105,7 @@ function releaseOcr(wr){ wr.page = null; const nx = ocrWait.shift(); if (nx) nx(
 async function ocrLoad(id, n){ try{ const r = await dbDo('ocr','readonly', st=>st.get(id+'#'+n)); return r ? r.words : null; }catch(e){ return null; } }
 function getOcrWords(p, interactive){
   if (p.ocr) return Promise.resolve(p.ocr);
+  if (!interactive) p._bulk = true;
   if (p._ocrP) return p._ocrP;
   p._ocrP = (async () => {
     const id = curId;
@@ -1080,31 +1115,38 @@ function getOcrWords(p, interactive){
     let wr = null;
     try {
       if (!p.proxy) p.proxy = await pdf.getPage(p.num);
-      const sc = Math.max(1.5, 1500 / p.w);
+      wr = await acquireOcr(interactive);
+      if (!p._bulk && !p._force && !near(p, 1.5)) return null;                     // the reader moved on
+      const sc = LOW ? 1400 / p.w : Math.max(1.5, 1500 / p.w);
       const v2 = p.proxy.getViewport({scale: sc});
       const c = document.createElement('canvas'); c.width = Math.floor(v2.width); c.height = Math.floor(v2.height);
       await p.proxy.render({ canvasContext: c.getContext('2d'), canvas: c, viewport: v2 }).promise;
-      wr = await acquireOcr(interactive); wr.page = p; ocrProg.set(p.num, 0);
+      wr.page = p; ocrProg.set(p.num, 0);
       const { data } = await wr.w.recognize(c);
+      const cw = c.width, ch = c.height;
       const out = [];
       const lines = data.lines && data.lines.length ? data.lines : null;
-      const push = (wd, li) => { const t=(wd.text||'').trim(); if(!t || (wd.confidence!=null && wd.confidence<35)) return; const b=wd.bbox; out.push({ t, line:li, x0:b.x0/c.width, y0:b.y0/c.height, x1:b.x1/c.width, y1:b.y1/c.height }); };
+      const push = (wd, li) => { const t=(wd.text||'').trim(); if(!t || (wd.confidence!=null && wd.confidence<35)) return; const b=wd.bbox; out.push({ t, line:li, x0:b.x0/cw, y0:b.y0/ch, x1:b.x1/cw, y1:b.y1/ch }); };
       if (lines) lines.forEach((ln,li)=>(ln.words||[]).forEach(wd=>push(wd,li)));
       else (data.words||[]).forEach(wd=>push(wd, Math.round(wd.bbox.y0/20)));
+      c.width = 0; c.height = 0; if (!p.rendered && !p.rendering) freePage(p);
       p.ocr = out;
       if (id) { try{ await dbDo('ocr','readwrite', st=>st.put({id:id+'#'+p.num, words:out})); }catch(e){} }
       return out;
     } catch(e){ console.error(e); return null; }
-    finally { ocrProg.delete(p.num); if (wr) releaseOcr(wr); p._ocrP = null; refreshText(); }
+    finally { ocrProg.delete(p.num); if (wr) releaseOcr(wr); p._ocrP = null; p._bulk = false; refreshText(); }
   })();
   return p._ocrP;
 }
 async function buildOcrLayer(p, vp, layer){
   const tag = document.createElement('div'); tag.className='ocrtag'; tag.textContent='صفحة صورة — في الانتظار… 0%'; p.el.appendChild(tag);
   try {
+    await sleep(600); if (!layer.isConnected) return;
     p._tag = tag;
     await getOcrWords(p, true);
+    if (!layer.isConnected) return;
     p._tag = null;
+    if (!p.ocr && navigator.onLine && !near(p, 1.5)) { unrender(p); return; }
     if (!p.ocr) { tag.textContent = navigator.onLine ? 'تعذّر قراءة النص (OCR)' : 'صفحة صورة: محتاجة نت مرة واحدة لقراءة نصها'; return; }
     p.words = [];
     const W = vp.width, H = vp.height;
