@@ -1,0 +1,2644 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>German Vocabulary - 3 Display Modes + Speed Drill</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, Arial, sans-serif; background: #1e3c72; padding: 10px; color: #333; }
+  .container { max-width: 1200px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 16px; }
+  h1 { text-align: center; color: #1e3c72; font-size: 1.3em; margin-bottom: 6px; }
+  .subtitle { text-align: center; color: #666; font-size: 0.8em; margin-bottom: 16px; }
+
+  .mode-selector {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    background: #e0e7ff; border: 2px solid #6366f1;
+    border-radius: 12px; padding: 8px; margin-bottom: 12px;
+  }
+  .mode-btn {
+    flex: 1; min-width: 100px; padding: 10px 8px;
+    border: 2px solid #c7d2fe; border-radius: 9px;
+    background: #fff; color: #3730a3;
+    font-weight: bold; font-size: 0.85em; cursor: pointer;
+    font-family: inherit; transition: 0.15s;
+  }
+  .mode-btn:hover { border-color: #6366f1; transform: translateY(-1px); }
+  .mode-btn.active {
+    background: #6366f1; color: #fff; border-color: #4338ca;
+    box-shadow: 0 0 0 3px rgba(99,102,241,0.2);
+  }
+  .mode-btn.mode-conv { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+  .mode-btn.mode-conv.active { background: #f59e0b; color: #fff; border-color: #d97706; box-shadow: 0 0 0 3px rgba(245,158,11,0.25); }
+
+  .text-input-wrap { background: #dbeafe; border: 2px solid #3b82f6; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  .text-input-wrap.conv-mode { background: #fef3c7; border-color: #f59e0b; }
+  .text-input-wrap label { font-weight: bold; color: #1e40af; font-size: 0.9em; display: block; margin-bottom: 6px; }
+  .text-input-wrap.conv-mode label { color: #92400e; }
+  .format-hint { background: #fef3c7; border: 1px solid #f59e0b; border-radius: 6px; padding: 6px 10px; font-size: 0.75em; color: #92400e; margin-bottom: 8px; font-family: monospace; direction: ltr; text-align: left; }
+  .text-input-wrap.conv-mode .format-hint { background: #fff; border-color: #fbbf24; color: #78350f; }
+  .text-area { width: 100%; min-height: 140px; padding: 12px; border: 2px solid #93c5fd; border-radius: 9px; font-family: 'Courier New', monospace; font-size: 0.85em; resize: vertical; background: #fff; color: #1e3c72; direction: ltr; text-align: left; }
+  .text-input-wrap.conv-mode .text-area { border-color: #fbbf24; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .btn { flex: 1; min-width: 120px; padding: 12px; border: none; border-radius: 9px; font-size: 0.9em; font-weight: bold; cursor: pointer; font-family: inherit; }
+  .btn-primary { background: #3b82f6; color: #fff; }
+  .btn-success { background: #059669; color: #fff; }
+  .btn-warning { background: #f59e0b; color: #fff; }
+  .btn-danger { background: #ef4444; color: #fff; }
+  .btn-sort { background: #6b7280; color: #fff; transition: 0.2s; }
+  .btn-sort.active { background: #8b5cf6; }
+  .btn-drill { background: #dc2626; color: #fff; transition: 0.2s; }
+  .btn-drill:hover { background: #b91c1c; }
+  .btn-drill.active { background: #f59e0b; animation: pulse 1s infinite; }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(245,158,11,0.7); }
+    50% { box-shadow: 0 0 0 10px rgba(245,158,11,0); }
+  }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .stats { background: #f0f9ff; border: 2px solid #3b82f6; border-radius: 9px; padding: 10px; margin-bottom: 12px; font-size: 0.85em; color: #1e40af; display: none; font-weight: bold; line-height: 1.6; }
+  .stats.show { display: block; }
+  .stats.error { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+  .save-info { background: #fef3c7; border: 2px solid #f59e0b; border-radius: 9px; padding: 8px 12px; margin-bottom: 12px; font-size: 0.8em; color: #92400e; font-weight: bold; text-align: center; }
+
+  .storage-debug {
+    background: #f3f4f6; border: 2px solid #9ca3af; border-radius: 9px;
+    padding: 8px 12px; margin-bottom: 12px; font-size: 0.75em;
+    color: #374151; font-family: monospace; direction: ltr; text-align: left;
+    line-height: 1.6;
+  }
+  .storage-debug .ok { color: #059669; font-weight: bold; }
+  .storage-debug .fail { color: #dc2626; font-weight: bold; }
+  .storage-debug .warn { color: #f59e0b; font-weight: bold; }
+
+  .projects-panel {
+    background: linear-gradient(135deg, #e0e7ff, #c7d2fe);
+    border: 2px solid #6366f1; border-radius: 12px;
+    padding: 12px; margin-bottom: 12px;
+  }
+  .projects-title {
+    font-weight: bold; color: #3730a3; font-size: 0.95em;
+    margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .projects-title .count {
+    background: #6366f1; color: #fff; padding: 2px 10px;
+    border-radius: 12px; font-size: 0.8em;
+  }
+  .projects-list {
+    display: flex; flex-direction: column; gap: 6px;
+    max-height: 200px; overflow-y: auto; margin-bottom: 10px;
+  }
+  .projects-empty {
+    text-align: center; padding: 16px; color: #4338ca;
+    font-size: 0.8em; font-style: italic;
+  }
+  .project-item {
+    display: flex; align-items: center; gap: 8px;
+    background: #fff; padding: 10px 12px; border-radius: 9px;
+    border: 2px solid #c7d2fe; cursor: pointer; transition: 0.15s;
+  }
+  .project-item:hover { border-color: #6366f1; background: #eef2ff; }
+  .project-item.active {
+    border-color: #059669; background: #ecfdf5;
+    box-shadow: 0 0 0 3px rgba(5,150,105,0.15);
+  }
+  .project-item .info { flex: 1; min-width: 0; cursor: pointer; }
+  .project-item .name {
+    font-weight: bold; color: #3730a3; font-size: 0.9em;
+    word-break: break-word;
+  }
+  .project-item.active .name { color: #065f46; }
+  .project-item .meta {
+    font-size: 0.72em; color: #4338ca; margin-top: 2px;
+  }
+  .project-item .icon-btn {
+    background: #6366f1; color: #fff; border: none;
+    width: 32px; height: 32px; border-radius: 50%;
+    font-size: 0.8em; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: 0.15s;
+  }
+  .project-item .icon-btn:hover { transform: scale(1.1); }
+  .project-item .icon-btn.delete { background: #ef4444; }
+  .project-item .icon-btn.delete:hover { background: #dc2626; }
+  .projects-actions {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .projects-actions .btn {
+    padding: 10px; font-size: 0.85em;
+  }
+  .btn-save-new { background: #6366f1; color: #fff; }
+  .btn-save-current { background: #10b981; color: #fff; }
+  .btn-export { background: #0891b2; color: #fff; }
+  .btn-import { background: #7c3aed; color: #fff; }
+  .btn-import-doc { background: #dc2626; color: #fff; }
+
+  .repeat-box {
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    border: 2px solid #f59e0b; border-radius: 12px;
+    padding: 12px; margin-bottom: 12px;
+  }
+  .repeat-title {
+    font-weight: bold; color: #78350f; font-size: 0.95em;
+    margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .repeat-title .badge { background: #f59e0b; color: #fff; padding: 2px 10px; border-radius: 12px; font-size: 0.8em; }
+  .repeat-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .repeat-row:last-child { margin-bottom: 0; }
+  .repeat-row label { font-weight: bold; color: #78350f; font-size: 0.85em; display: flex; align-items: center; gap: 5px; }
+  .repeat-row input[type="number"] {
+    width: 75px; padding: 8px; border: 2px solid #fcd34d;
+    border-radius: 7px; font-size: 0.95em; font-family: inherit;
+    text-align: center; font-weight: bold; color: #78350f;
+    background: #fff;
+  }
+  .repeat-row input[type="number"]:focus { outline: none; border-color: #f59e0b; }
+  .repeat-row .range-info {
+    margin-left: auto; font-size: 0.8em; color: #92400e;
+    font-weight: bold; background: #fff; padding: 4px 10px;
+    border-radius: 12px;
+  }
+
+  /* ===== صندوق إعدادات التدريب السريع ===== */
+  .drill-box {
+    background: linear-gradient(135deg, #fee2e2, #fecaca);
+    border: 2px solid #dc2626; border-radius: 12px;
+    padding: 12px; margin-bottom: 12px;
+  }
+  .drill-title {
+    font-weight: bold; color: #7f1d1d; font-size: 0.95em;
+    margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .drill-title .badge { background: #dc2626; color: #fff; padding: 2px 10px; border-radius: 12px; font-size: 0.8em; }
+  .drill-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .drill-row:last-child { margin-bottom: 0; }
+  .drill-row label { font-weight: bold; color: #7f1d1d; font-size: 0.82em; display: flex; align-items: center; gap: 5px; }
+  .drill-row input[type="number"] {
+    width: 80px; padding: 8px; border: 2px solid #fca5a5;
+    border-radius: 7px; font-size: 0.9em; font-family: inherit;
+    text-align: center; font-weight: bold; color: #7f1d1d;
+    background: #fff;
+  }
+  .drill-row input[type="number"]:focus { outline: none; border-color: #dc2626; }
+  .drill-row .speed-hint {
+    margin-left: auto; font-size: 0.75em; color: #991b1b;
+    font-weight: bold; background: #fff; padding: 4px 10px;
+    border-radius: 12px;
+  }
+  .speed-slider-wrap {
+    display: flex; align-items: center; gap: 8px;
+    background: #fff; padding: 6px 10px; border-radius: 8px;
+    border: 2px solid #fca5a5; flex: 1; min-width: 200px;
+  }
+  .speed-slider-wrap span { font-size: 0.78em; font-weight: bold; color: #7f1d1d; white-space: nowrap; }
+  .speed-slider-wrap input[type="range"] {
+    flex: 1; accent-color: #dc2626; cursor: pointer;
+  }
+
+  .quick-nav {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: rgba(255, 255, 255, 0.98);
+    backdrop-filter: blur(10px);
+    border: 2px solid #3b82f6;
+    border-radius: 12px;
+    padding: 8px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+  .quick-nav-buttons {
+    display: flex; gap: 4px; flex-wrap: wrap;
+  }
+  .quick-nav-btn {
+    flex: 1; min-width: 80px; padding: 8px 6px;
+    border: 2px solid transparent; border-radius: 7px;
+    font-size: 0.75em; font-weight: bold; cursor: pointer;
+    font-family: inherit; transition: 0.15s;
+  }
+  .quick-nav-btn:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+  .quick-nav-btn:active { transform: translateY(0); }
+  .quick-nav-btn.qn-der { background: #3b82f6; color: #fff; }
+  .quick-nav-btn.qn-die { background: #ec4899; color: #fff; }
+  .quick-nav-btn.qn-das { background: #10b981; color: #fff; }
+  .quick-nav-btn.qn-verbs { background: #f59e0b; color: #fff; }
+  .quick-nav-btn.qn-others { background: #6b7280; color: #fff; }
+  .quick-nav-btn.qn-top { background: #1e3c72; color: #fff; flex: 0 0 auto; min-width: 50px; }
+  .quick-nav-btn .qn-count {
+    display: inline-block;
+    background: rgba(255,255,255,0.3);
+    padding: 1px 5px; border-radius: 8px;
+    font-size: 0.7em; margin-right: 3px;
+  }
+  .quick-nav-btn:disabled {
+    opacity: 0.4; cursor: not-allowed;
+    transform: none !important;
+  }
+
+  .section-header {
+    background: #1e3c72; color: #fff; padding: 12px;
+    font-weight: bold; font-size: 1em; text-align: center;
+    border-radius: 9px; margin: 16px 0 8px 0;
+    scroll-margin-top: 80px;
+  }
+  .section-header.der { background: linear-gradient(135deg, #3b82f6, #1e40af); }
+  .section-header.die { background: linear-gradient(135deg, #ec4899, #be185d); }
+  .section-header.das { background: linear-gradient(135deg, #10b981, #047857); }
+  .section-header.verbs { background: linear-gradient(135deg, #f59e0b, #b45309); }
+  .section-header.others { background: linear-gradient(135deg, #6b7280, #374151); }
+  .section-header.conv { background: linear-gradient(135deg, #f59e0b, #d97706); }
+  .section-header.highlight {
+    animation: highlight 1.5s ease-in-out;
+  }
+  @keyframes highlight {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.03); box-shadow: 0 0 30px rgba(139, 92, 246, 1); }
+  }
+
+  .results-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 0.9em; display: none; table-layout: fixed; border: 1px solid #cbd5e1; }
+  .results-table.show { display: table; }
+  .results-table th { background: #1e3c72; color: #fff; padding: 10px 6px; text-align: center; }
+  .results-table td { padding: 10px 8px; border-bottom: 1px solid #e0e7ff; vertical-align: top; word-break: break-word; }
+  .results-table tr:nth-child(even) { background: #f9fafb; }
+  .col-num { width: 40px; text-align: center; color: #64748b; font-weight: bold; font-size: 0.95em; }
+  .col-de { color: #1e3c72; font-weight: bold; cursor: pointer; }
+  .col-de .pron { display: block; font-size: 0.82em; color: #7c3aed; font-style: italic; margin-top: 3px; }
+  .col-de .plural-line { display: block; font-size: 0.95em; color: #059669; margin-top: 4px; font-weight: 700; }
+  .col-de .level-line { display: inline-block; font-size: 0.75em; background: #fef3c7; color: #92400e; padding: 1px 6px; border-radius: 4px; margin-top: 3px; font-weight: bold; }
+  .col-trans { line-height: 1.6; }
+  .col-trans .en-line { color: #059669; font-weight: 600; display: block; font-size: 1em; }
+  .col-trans .ar-line { color: #b45309; font-weight: 700; display: block; margin-top: 6px; text-align: right; direction: rtl; font-size: 1.35em; line-height: 1.5; }
+
+  .article-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-weight: bold;
+    font-size: 0.9em;
+    margin-right: 6px;
+  }
+  .article-der { background: #3b82f6; color: #fff; }
+  .article-die { background: #ec4899; color: #fff; }
+  .article-das { background: #10b981; color: #fff; }
+
+  .mini-btn {
+    font-size: 11px; padding: 3px 6px; margin-right: 3px;
+    border: none; border-radius: 4px; cursor: pointer;
+    font-family: inherit; vertical-align: middle;
+  }
+  .mini-btn.speak-en { background: #d1fae5; color: #065f46; }
+  .mini-btn.speak-ar { background: #fef3c7; color: #92400e; }
+
+  .three-col-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-top: 8px;
+    align-items: start;
+  }
+  .col-box {
+    border-radius: 10px;
+    padding: 8px;
+    min-height: 80px;
+  }
+  .col-box.der-col { background: #eff6ff; border: 2px solid #3b82f6; }
+  .col-box.die-col { background: #fdf2f8; border: 2px solid #ec4899; }
+  .col-box.das-col { background: #ecfdf5; border: 2px solid #10b981; }
+  .col-box.verb-col { background: #fffbeb; border: 2px solid #f59e0b; }
+  .col-box.other-col { background: #f9fafb; border: 2px solid #6b7280; }
+  .col-box-header {
+    font-weight: bold;
+    text-align: center;
+    padding: 6px;
+    border-radius: 6px;
+    color: #fff;
+    margin-bottom: 6px;
+    font-size: 0.9em;
+  }
+  .der-col .col-box-header { background: #3b82f6; }
+  .die-col .col-box-header { background: #ec4899; }
+  .das-col .col-box-header { background: #10b981; }
+  .verb-col .col-box-header { background: #f59e0b; }
+  .other-col .col-box-header { background: #6b7280; }
+  .col-item {
+    background: #fff;
+    border-radius: 6px;
+    padding: 7px 9px;
+    margin-bottom: 5px;
+    font-size: 0.85em;
+    border: 1px solid #e5e7eb;
+    cursor: pointer;
+    direction: ltr;
+    text-align: left;
+    transition: 0.12s;
+  }
+  .col-item:hover { background: #f3f4f6; transform: translateX(2px); }
+  .col-item .w-de { font-weight: bold; color: #1e3c72; font-size: 1.02em; }
+  .col-item .w-plural { display: block; font-size: 0.92em; color: #059669; margin-top: 2px; font-weight: 700; }
+  .col-item .w-tr { display: block; font-size: 0.92em; color: #059669; margin-top: 2px; }
+  .col-item .w-ar { display: block; font-size: 1.3em; color: #b45309; direction: rtl; text-align: right; margin-top: 3px; font-weight: 700; line-height: 1.4; }
+  .col-item.drilling {
+    background: #fef3c7 !important;
+    border: 2px solid #f59e0b !important;
+    box-shadow: 0 0 15px rgba(245,158,11,0.7);
+    transform: scale(1.05);
+    transition: all 0.2s;
+  }
+
+  /* ===== نظام المحادثات ===== */
+  .conv-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+    border: 2px solid #f59e0b;
+    background: #fff;
+    table-layout: fixed;
+    font-size: 0.82em;
+  }
+  .conv-table thead th {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #fff;
+    padding: 8px 8px;
+    font-size: 0.9em;
+    font-weight: bold;
+    text-align: center;
+    border-bottom: 2px solid #b45309;
+  }
+  .conv-table thead th:first-child { width: 42%; border-left: 2px solid #b45309; }
+  .conv-table thead th:last-child { width: 58%; }
+  .conv-table tbody tr {
+    border-bottom: 1px solid #fcd34d;
+    vertical-align: top;
+  }
+  .conv-table tbody tr:last-child { border-bottom: none; }
+  .conv-table tbody tr:nth-child(even) { background: #fffbeb; }
+
+  .conv-table .td-q {
+    padding: 6px 8px;
+    border-left: 1px solid #fcd34d;
+    background: #eff6ff;
+    vertical-align: top;
+    width: 42%;
+  }
+  .conv-table .td-a {
+    padding: 6px 8px;
+    vertical-align: top;
+    width: 58%;
+  }
+  .conv-table .q-row {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+    margin-bottom: 4px;
+  }
+  .conv-table .q-row:last-child { margin-bottom: 0; }
+  .conv-table .q-num {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    background: #f59e0b;
+    color: #fff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 0.72em;
+  }
+  .conv-table .q-content {
+    flex: 1;
+    min-width: 0;
+    direction: ltr;
+    text-align: left;
+  }
+  .conv-table .q-en {
+    color: #1e40af;
+    font-size: 0.82em;
+    line-height: 1.35;
+    font-weight: 600;
+  }
+  .conv-table .q-de {
+    color: #1e3c72;
+    font-size: 0.88em;
+    line-height: 1.35;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 2px;
+  }
+  .conv-table .q-de:hover { color: #3b82f6; }
+  .conv-table .q-pron {
+    color: #7c3aed;
+    font-size: 0.72em;
+    font-style: italic;
+    margin-top: 2px;
+  }
+  .conv-table .q-speak-row {
+    display: flex;
+    gap: 3px;
+    margin-top: 4px;
+    flex-wrap: wrap;
+  }
+  .conv-table .a-de-line {
+    direction: ltr;
+    text-align: left;
+    color: #1e3c72;
+    font-size: 0.9em;
+    line-height: 1.5;
+    font-weight: bold;
+    cursor: pointer;
+    padding: 3px 0;
+    border-bottom: 1px dashed #d1fae5;
+  }
+  .conv-table .a-de-line:hover { color: #10b981; }
+  .conv-table .a-en-line {
+    direction: ltr;
+    text-align: left;
+    color: #059669;
+    font-size: 0.82em;
+    line-height: 1.5;
+    font-weight: 600;
+    padding: 3px 0;
+  }
+  .conv-table .a-btns {
+    display: flex;
+    gap: 3px;
+    margin-top: 4px;
+    flex-wrap: wrap;
+  }
+  .conv-table .conv-speak {
+    background: #dbeafe;
+    color: #1e40af;
+    border: none;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.68em;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: bold;
+  }
+  .conv-table .conv-speak:hover { background: #bfdbfe; }
+  .conv-table .conv-speak.de { background: #d1fae5; color: #065f46; }
+  .conv-table .conv-speak.de:hover { background: #a7f3d0; }
+  .conv-table .conv-speak-all {
+    background: #f59e0b;
+    color: #fff;
+    border: none;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.68em;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: bold;
+  }
+  .conv-table .conv-speak-all:hover { background: #d97706; }
+  .conv-table .empty-answers {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 0.85em;
+    padding: 8px;
+  }
+
+  .empty-state { text-align: center; padding: 40px; color: #999; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1e3c72; color: #fff; padding: 12px 20px; border-radius: 10px; opacity: 0; transition: 0.3s; pointer-events: none; z-index: 3000; font-size: 0.85em; max-width: 90vw; text-align: center; }
+  .toast.show { opacity: 1; }
+
+  .project-modal {
+    display: none; position: fixed; inset: 0;
+    background: rgba(15,23,42,0.7); backdrop-filter: blur(4px);
+    z-index: 5000; align-items: center; justify-content: center; padding: 16px;
+  }
+  .project-modal.open { display: flex; }
+  .project-modal-box {
+    background: #fff; border-radius: 16px; padding: 20px;
+    max-width: 400px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  }
+  .project-modal-box h3 { color: #1e3c72; font-size: 1.1em; margin-bottom: 6px; }
+  .project-modal-box p { color: #64748b; font-size: 0.82em; margin-bottom: 14px; }
+  .project-modal-box input {
+    width: 100%; padding: 12px; border: 2px solid #93c5fd;
+    border-radius: 9px; font-size: 0.95em; font-family: inherit;
+    margin-bottom: 12px;
+  }
+  .project-modal-box input:focus { outline: none; border-color: #2563eb; }
+  .project-modal-actions { display: flex; gap: 8px; }
+  .project-modal-actions .btn { flex: 1; min-width: 0; }
+
+  .loading-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(15,23,42,0.8); backdrop-filter: blur(4px);
+    z-index: 6000; align-items: center; justify-content: center;
+    color: #fff; font-size: 1.2em; font-weight: bold;
+    flex-direction: column; gap: 20px;
+  }
+  .loading-overlay.open { display: flex; }
+  .loading-spinner {
+    width: 50px; height: 50px;
+    border: 4px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 700px) {
+    .three-col-grid { grid-template-columns: 1fr; }
+    .results-table { font-size: 0.82em; }
+    .results-table td { padding: 6px 4px; }
+    .col-trans .ar-line { font-size: 1.2em; }
+    .col-item .w-ar { font-size: 1.15em; }
+    .mode-btn { min-width: 80px; font-size: 0.78em; padding: 8px 6px; }
+    .conv-table { font-size: 0.78em; }
+    .conv-table thead th:first-child { width: 45%; }
+    .conv-table thead th:last-child { width: 55%; }
+    .conv-table .td-q, .conv-table .td-a { padding: 4px 5px; }
+    .drill-row { flex-direction: column; align-items: stretch; }
+    .speed-slider-wrap { min-width: auto; }
+  }
+
+  @media print {
+    @page { margin: 10mm; size: A4; }
+    body { background: #fff !important; padding: 0 !important; }
+    .container { box-shadow: none !important; max-width: 100% !important; padding: 0 !important; }
+    h1 { color: #1e3c72 !important; font-size: 18pt !important; }
+    .projects-panel, .save-info, .text-input-wrap, .controls, .repeat-box, .stats, .toast, .empty-state, .project-modal, .storage-debug, .quick-nav, .loading-overlay, .mode-selector, .conv-speak, .conv-speak-all, .q-speak-row, .a-btns, .btn-drill, .drill-box { display: none !important; }
+    .results-table { display: table !important; width: 100% !important; font-size: 10pt !important; border: 1px solid #1e3c72 !important; }
+    .results-table th { background: #1e3c72 !important; color: #fff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    .section-header { display: block !important; page-break-after: avoid !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    .mini-btn { display: none !important; }
+    .col-de .pron { color: #7c3aed !important; -webkit-print-color-adjust: exact !important; }
+    .col-trans .en-line { color: #059669 !important; -webkit-print-color-adjust: exact !important; }
+    .col-trans .ar-line { color: #b45309 !important; -webkit-print-color-adjust: exact !important; }
+    .article-tag { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    .three-col-grid { display: grid !important; grid-template-columns: 1fr 1fr 1fr !important; gap: 6px !important; }
+    .col-box { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; page-break-inside: avoid !important; }
+    .col-item { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    .conv-table { display: table !important; width: 100% !important; font-size: 9pt !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    .conv-table thead th { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    .conv-table tr { page-break-inside: avoid !important; }
+    .conv-table .td-q { background: #eff6ff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    .q-num { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+</head>
+<body>
+<div class="container">
+  <h1>📚 German Vocabulary</h1>
+  <p class="subtitle">حفظ ذكي + 3 أنظمة عرض + محادثات + تدريب سريع + استيراد Word</p>
+
+  <div class="storage-debug" id="storageDebug">🔍 جاري فحص التخزين...</div>
+
+  <div class="mode-selector">
+    <button class="mode-btn active" id="modeBtnTwo" onclick="setViewMode('two-col')">📋 عمودين</button>
+    <button class="mode-btn" id="modeBtnThree" onclick="setViewMode('three-col')">🎨 3 أعمدة</button>
+    <button class="mode-btn mode-conv" id="modeBtnConv" onclick="setViewMode('conversation')">💬 محادثات</button>
+  </div>
+
+  <div class="projects-panel">
+    <div class="projects-title">
+      <span>📁 مشاريعي</span>
+      <span class="count" id="projectsCount">0</span>
+    </div>
+    <div class="projects-list" id="projectsList">
+      <div class="projects-empty">لا توجد مشاريع محفوظة</div>
+    </div>
+    <div class="projects-actions">
+      <button class="btn btn-save-new" onclick="saveAsNewProject()">💾 حفظ كمشروع</button>
+      <button class="btn btn-save-current" onclick="saveCurrentProject()">💾 حفظ الحالي</button>
+    </div>
+    <div class="projects-actions" style="margin-top:8px;">
+      <button class="btn btn-export" onclick="exportAllProjects()">📤 تصدير الكل</button>
+      <button class="btn btn-import" onclick="document.getElementById('importFile').click()">📥 استيراد JSON</button>
+      <button class="btn btn-import-doc" onclick="document.getElementById('importDocFile').click()">📄 استيراد Word</button>
+      <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importProjects(event)">
+      <input type="file" id="importDocFile" accept=".doc,.docx,.txt" style="display:none;" onchange="importWordFile(event)">
+    </div>
+  </div>
+
+  <div class="save-info" id="saveInfo">💾 مفيش مشروع محدد</div>
+
+  <div class="text-input-wrap" id="textInputWrap">
+    <label id="textInputLabel">📝 الصق النص هنا:</label>
+    <div class="format-hint" id="formatHint">التنسيق: German : English : Arabic — مثال: der Cousin, -s : cousin : ابن العم</div>
+    <textarea id="textInput" class="text-area" placeholder="der Cousin, -s : cousin : ابن العم&#10;die Mutter, - : mother : أم&#10;das Kind, -er : child : طفل"></textarea>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-primary" onclick="processText()">🔨 معالجة النص</button>
+    <button class="btn btn-success" onclick="speakAll()">🔊 تشغيل الكل</button>
+    <button class="btn btn-drill" id="drillBtn" onclick="startSpeedDrill()">⚡ تدريب سريع</button>
+    <button class="btn btn-warning" onclick="printPage()">🖨️ طباعة</button>
+    <button class="btn btn-sort" id="sortToggleBtn" onclick="toggleSort()">🔀 ترتيب: معطل</button>
+    <button class="btn btn-danger" onclick="clearAll()">🗑️ مسح المحتوى</button>
+  </div>
+
+  <!-- ===== صندوق إعدادات التدريب السريع (يظهر فقط في نظام 3 أعمدة) ===== -->
+  <div class="drill-box" id="drillBox" style="display:none;">
+    <div class="drill-title">
+      <span>⚡ إعدادات التدريب السريع</span>
+      <span class="badge" id="drillBadge">جاهز</span>
+    </div>
+
+    <div class="drill-row">
+      <label>🚀 سرعة البداية:</label>
+      <div class="speed-slider-wrap">
+        <span>بطيء</span>
+        <input type="range" id="drillFast" min="0.3" max="3" step="0.1" value="2.5">
+        <span>سريع جداً</span>
+      </div>
+      <input type="number" id="drillFastNum" min="0.3" max="3" step="0.1" value="2.5" style="width:80px;">
+      <span class="speed-hint" id="drillFastHint">2.5x</span>
+    </div>
+
+    <div class="drill-row">
+      <label>🐢 سرعة النهاية:</label>
+      <div class="speed-slider-wrap">
+        <span>بطيء جداً</span>
+        <input type="range" id="drillSlow" min="0.1" max="1.5" step="0.05" value="0.3">
+        <span>عادي</span>
+      </div>
+      <input type="number" id="drillSlowNum" min="0.1" max="1.5" step="0.05" value="0.3" style="width:80px;">
+      <span class="speed-hint" id="drillSlowHint">0.3x</span>
+    </div>
+
+    <div class="drill-row">
+      <label>🔁 عدد التكرارات:</label>
+      <input type="number" id="drillRepeats" min="2" max="30" step="1" value="12">
+      <span class="speed-hint" id="drillRepeatsHint">12 مرة</span>
+    </div>
+
+    <div class="drill-row">
+      <label>⏸️ التوقف الأول:</label>
+      <input type="number" id="drillPauseStart" min="0" max="2000" step="50" value="150">
+      <span class="speed-hint">ms (بعد التكرار الأول)</span>
+    </div>
+
+    <div class="drill-row">
+      <label>⏸️ التوقف الأخير:</label>
+      <input type="number" id="drillPauseEnd" min="100" max="3000" step="50" value="800">
+      <span class="speed-hint">ms (بعد التكرار الأخير)</span>
+    </div>
+
+    <div class="drill-row" style="justify-content:center; margin-top:8px;">
+      <button class="btn" style="background:#6b7280;color:#fff;max-width:200px;" onclick="resetDrillSettings()">↺ إعدادات افتراضية</button>
+    </div>
+  </div>
+
+  <div class="repeat-box">
+    <div class="repeat-title">
+      <span>🔁 إعدادات التكرار والنطاق</span>
+      <span class="badge" id="rangeBadge">0 كلمة</span>
+    </div>
+
+    <div class="repeat-row">
+      <label>📊 من:</label>
+      <input type="number" id="rangeFrom" min="1" value="1" placeholder="1">
+      <label>إلى:</label>
+      <input type="number" id="rangeTo" min="1" placeholder="الكل">
+      <span class="range-info" id="rangeInfo">اتركه فارغ = الكل</span>
+    </div>
+
+    <div class="repeat-row">
+      <label>🇩🇪 ألماني:</label>
+      <input type="number" id="deRepeatCount" min="0" max="20" value="1">
+      <label>🇬🇧 إنجليزي:</label>
+      <input type="number" id="enRepeatCount" min="0" max="20" value="1">
+      <label>🇸🇦 عربي:</label>
+      <input type="number" id="arRepeatCount" min="0" max="20" value="1">
+    </div>
+
+    <div class="repeat-row">
+      <label>🔁 كلمة كاملة:</label>
+      <input type="number" id="wordRepeatCount" min="0" max="20" value="1">
+      <span class="range-info" id="totalInfo">—</span>
+    </div>
+  </div>
+
+  <div class="quick-nav" id="quickNav">
+    <div class="quick-nav-buttons">
+      <button class="quick-nav-btn qn-top" onclick="scrollToTop()">⬆️</button>
+      <button class="quick-nav-btn qn-der" onclick="scrollToSection('der')">
+        ♂ der <span class="qn-count" id="navDerCount">0</span>
+      </button>
+      <button class="quick-nav-btn qn-die" onclick="scrollToSection('die')">
+        ♀ die <span class="qn-count" id="navDieCount">0</span>
+      </button>
+      <button class="quick-nav-btn qn-das" onclick="scrollToSection('das')">
+        ⚪ das <span class="qn-count" id="navDasCount">0</span>
+      </button>
+      <button class="quick-nav-btn qn-verbs" onclick="scrollToSection('verbs')">
+        🔧 أفعال <span class="qn-count" id="navVerbsCount">0</span>
+      </button>
+      <button class="quick-nav-btn qn-others" onclick="scrollToSection('others')">
+        📝 أخرى <span class="qn-count" id="navOthersCount">0</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div id="resultsContainer"></div>
+  <div class="empty-state" id="emptyState">📥 الصق النص واضغط "معالجة النص"</div>
+</div>
+
+<div class="project-modal" id="projectModal">
+  <div class="project-modal-box">
+    <h3>💾 حفظ كمشروع جديد</h3>
+    <p>اكتب اسم للمشروع:</p>
+    <input type="text" id="projectNameInput" placeholder="مثال: A1 Wortschatz" maxlength="60">
+    <div class="project-modal-actions">
+      <button class="btn" style="background:#10b981;color:#fff;" onclick="confirmSaveProject()">💾 حفظ</button>
+      <button class="btn" style="background:#e2e8f0;color:#475569;" onclick="closeProjectModal()">❌ إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-spinner"></div>
+  <div id="loadingText">جاري التحميل...</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   التخزين
+   ============================================================ */
+const DB_NAME = 'german_vocab_db_v16';
+const DB_VERSION = 1;
+const STORE_PROJECTS = 'projects';
+const STORE_META = 'meta';
+
+let db = null;
+let dbReady = false;
+let dbFailed = false;
+let storageMode = 'none';
+let memoryStorage = { projects: {}, currentId: null };
+
+function openDB() {
+  return new Promise((resolve) => {
+    if (!('indexedDB' in window)) { dbFailed = true; resolve(null); return; }
+    let req;
+    try { req = indexedDB.open(DB_NAME, DB_VERSION); }
+    catch(e) { dbFailed = true; resolve(null); return; }
+
+    req.onupgradeneeded = (e) => {
+      const database = e.target.result;
+      if (!database.objectStoreNames.contains(STORE_PROJECTS)) {
+        database.createObjectStore(STORE_PROJECTS, { keyPath: 'id' });
+      }
+      if (!database.objectStoreNames.contains(STORE_META)) {
+        database.createObjectStore(STORE_META, { keyPath: 'key' });
+      }
+    };
+
+    req.onsuccess = (e) => { db = e.target.result; dbReady = true; resolve(db); };
+    req.onerror = () => { dbFailed = true; resolve(null); };
+    req.onblocked = () => { dbFailed = true; resolve(null); };
+    setTimeout(() => { if (!dbReady && !dbFailed) { dbFailed = true; resolve(null); } }, 3000);
+  });
+}
+
+function dbPutProject(project) {
+  return new Promise((resolve) => {
+    if (!db) { resolve(false); return; }
+    try {
+      const tx = db.transaction(STORE_PROJECTS, 'readwrite');
+      tx.objectStore(STORE_PROJECTS).put(project);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch(e) { resolve(false); }
+  });
+}
+
+function dbGetProject(id) {
+  return new Promise((resolve) => {
+    if (!db) { resolve(null); return; }
+    try {
+      const tx = db.transaction(STORE_PROJECTS, 'readonly');
+      const req = tx.objectStore(STORE_PROJECTS).get(id);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    } catch(e) { resolve(null); }
+  });
+}
+
+function dbGetAllProjects() {
+  return new Promise((resolve) => {
+    if (!db) { resolve([]); return; }
+    try {
+      const tx = db.transaction(STORE_PROJECTS, 'readonly');
+      const req = tx.objectStore(STORE_PROJECTS).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => resolve([]);
+    } catch(e) { resolve([]); }
+  });
+}
+
+function dbDeleteProject(id) {
+  return new Promise((resolve) => {
+    if (!db) { resolve(false); return; }
+    try {
+      const tx = db.transaction(STORE_PROJECTS, 'readwrite');
+      tx.objectStore(STORE_PROJECTS).delete(id);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch(e) { resolve(false); }
+  });
+}
+
+function dbPutMeta(key, value) {
+  return new Promise((resolve) => {
+    if (!db) { resolve(false); return; }
+    try {
+      const tx = db.transaction(STORE_META, 'readwrite');
+      tx.objectStore(STORE_META).put({ key, value });
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch(e) { resolve(false); }
+  });
+}
+
+function dbGetMeta(key) {
+  return new Promise((resolve) => {
+    if (!db) { resolve(null); return; }
+    try {
+      const tx = db.transaction(STORE_META, 'readonly');
+      const req = tx.objectStore(STORE_META).get(key);
+      req.onsuccess = () => resolve(req.result ? req.result.value : null);
+      req.onerror = () => resolve(null);
+    } catch(e) { resolve(null); }
+  });
+}
+
+async function checkStorage() {
+  const debug = document.getElementById('storageDebug');
+  if (db) {
+    debug.innerHTML = `🔍 <span class="ok">✅ IndexedDB شغال</span>`;
+    return 'indexeddb';
+  }
+  try {
+    localStorage.setItem('__test__', 'test');
+    localStorage.removeItem('__test__');
+    debug.innerHTML = `🔍 <span class="warn">⚠️ localStorage شغال (بديل)</span>`;
+    return 'localstorage';
+  } catch(e) {
+    debug.innerHTML = `🔍 <span class="fail">❌ التخزين مش متاح</span> — استخدم "📤 تصدير" و "📥 استيراد"`;
+    return 'none';
+  }
+}
+
+/* ============================================================
+   المتغيرات العامة
+   ============================================================ */
+let projectsIndex = [];
+let currentProjectId = null;
+let currentWords = [];
+let currentConversations = [];
+let sortEnabled = false;
+let isPlaying = false;
+let autoSaveEnabled = true;
+let viewMode = 'two-col';
+let isDrilling = false;
+let drillCancelled = false;
+
+/* ===== إعدادات التدريب ===== */
+const DRILL_DEFAULTS = {
+  fast: 2.5,
+  slow: 0.3,
+  repeats: 12,
+  pauseStart: 150,
+  pauseEnd: 800
+};
+
+function showLoading(text) {
+  document.getElementById('loadingText').textContent = text || 'جاري التحميل...';
+  document.getElementById('loadingOverlay').classList.add('open');
+}
+
+function hideLoading() {
+  document.getElementById('loadingOverlay').classList.remove('open');
+}
+
+function setViewMode(mode) {
+  if (isDrilling) stopDrill();
+
+  viewMode = mode;
+  document.getElementById('modeBtnTwo').classList.toggle('active', mode === 'two-col');
+  document.getElementById('modeBtnThree').classList.toggle('active', mode === 'three-col');
+  document.getElementById('modeBtnConv').classList.toggle('active', mode === 'conversation');
+
+  const wrap = document.getElementById('textInputWrap');
+  const label = document.getElementById('textInputLabel');
+  const hint = document.getElementById('formatHint');
+  const area = document.getElementById('textInput');
+  const drillBtn = document.getElementById('drillBtn');
+  const drillBox = document.getElementById('drillBox');
+
+  if (mode === 'conversation') {
+    wrap.classList.add('conv-mode');
+    label.textContent = '💬 الصق المحادثات هنا:';
+    hint.innerHTML = 'كل سؤال: <b>## رقم. سؤال إنجليزي</b><br>ثم: <b>## رقم. سؤال ألماني</b><br>ثم أجوبة متبادلة: <b>- إنجليزي</b> / <b>- ألماني</b>';
+    hint.style.direction = 'rtl';
+    hint.style.textAlign = 'right';
+    area.placeholder = '## 1. What is your name?\n## 1. Wie heißt du?\n- My name is ...\n- Ich heiße ...\n- My name is ...\n- Mein Name ist ...';
+    if (drillBtn) drillBtn.style.display = 'none';
+    if (drillBox) drillBox.style.display = 'none';
+  } else {
+    wrap.classList.remove('conv-mode');
+    label.textContent = '📝 الصق النص هنا:';
+    hint.textContent = 'التنسيق: German : English : Arabic — مثال: der Cousin, -s : cousin : ابن العم';
+    hint.style.direction = 'ltr';
+    hint.style.textAlign = 'left';
+    area.placeholder = 'der Cousin, -s : cousin : ابن العم\ndie Mutter, - : mother : أم\ndas Kind, -er : child : طفل';
+    const showDrill = (mode === 'three-col');
+    if (drillBtn) drillBtn.style.display = showDrill ? 'block' : 'none';
+    if (drillBox) drillBox.style.display = showDrill ? 'block' : 'none';
+  }
+
+  renderTable();
+  updateQuickNavCounts();
+  if (currentProjectId) autoSaveCurrentProject();
+  const names = { 'two-col': '📋 عمودين', 'three-col': '🎨 3 أعمدة', 'conversation': '💬 محادثات' };
+  toast(names[mode]);
+}
+
+/* ============================================================
+   حفظ/تحميل/حذف المشاريع
+   ============================================================ */
+async function loadProjectsIndex() {
+  if (db) {
+    const projects = await dbGetAllProjects();
+    projectsIndex = projects.map(p => ({
+      id: p.id, name: p.name,
+      count: p.count || (p.words ? p.words.length : 0) || (p.conversations ? p.conversations.length : 0),
+      savedAt: p.savedAt || Date.now()
+    }));
+    return projectsIndex;
+  }
+  if (storageMode === 'localstorage') {
+    try {
+      const raw = localStorage.getItem('german_projects_index');
+      projectsIndex = raw ? JSON.parse(raw) : [];
+      return projectsIndex;
+    } catch(e) { projectsIndex = []; }
+  }
+  projectsIndex = Object.values(memoryStorage.projects).map(p => ({
+    id: p.id, name: p.name, count: p.count || 0, savedAt: p.savedAt || Date.now()
+  }));
+  return projectsIndex;
+}
+
+async function saveProjectsIndex() {
+  if (db) return true;
+  if (storageMode === 'localstorage') {
+    try { localStorage.setItem('german_projects_index', JSON.stringify(projectsIndex)); return true; }
+    catch(e) { return false; }
+  }
+  return true;
+}
+
+async function saveProjectToStorage(project) {
+  if (db) {
+    const saved = await dbPutProject(project);
+    if (saved) return { ok: true, mode: 'indexeddb' };
+  }
+  if (storageMode === 'localstorage') {
+    try { localStorage.setItem('german_project_' + project.id, JSON.stringify(project)); return { ok: true, mode: 'localstorage' }; }
+    catch(e) {}
+  }
+  memoryStorage.projects[project.id] = project;
+  return { ok: true, mode: 'memory' };
+}
+
+async function loadProjectFromStorage(id) {
+  if (db) {
+    const p = await dbGetProject(id);
+    if (p) return p;
+  }
+  if (storageMode === 'localstorage') {
+    try {
+      const raw = localStorage.getItem('german_project_' + id);
+      if (raw) return JSON.parse(raw);
+    } catch(e) {}
+  }
+  return memoryStorage.projects[id] || null;
+}
+
+async function deleteProjectFromStorage(id) {
+  if (db) await dbDeleteProject(id);
+  if (storageMode === 'localstorage') {
+    try { localStorage.removeItem('german_project_' + id); } catch(e) {}
+  }
+  delete memoryStorage.projects[id];
+}
+
+async function saveCurrentProjectId(id) {
+  if (db) await dbPutMeta('current_project', id);
+  else if (storageMode === 'localstorage') {
+    try { localStorage.setItem('german_current_project', id || ''); } catch(e) {}
+  } else {
+    memoryStorage.currentId = id;
+  }
+}
+
+async function loadCurrentProjectId() {
+  if (db) return await dbGetMeta('current_project');
+  if (storageMode === 'localstorage') {
+    try { return localStorage.getItem('german_current_project'); } catch(e) {}
+  }
+  return memoryStorage.currentId;
+}
+
+async function autoSaveCurrentProject() {
+  if (!autoSaveEnabled) return;
+  if (!currentProjectId) return;
+
+  const projectMeta = projectsIndex.find(p => p.id === currentProjectId);
+  if (!projectMeta) return;
+
+  const projectData = {
+    id: currentProjectId,
+    name: projectMeta.name,
+    text: document.getElementById('textInput').value,
+    words: currentWords,
+    conversations: currentConversations,
+    count: viewMode === 'conversation' ? currentConversations.length : currentWords.length,
+    sortEnabled,
+    viewMode,
+    repeatSettings: {
+      de: document.getElementById('deRepeatCount').value,
+      en: document.getElementById('enRepeatCount').value,
+      ar: document.getElementById('arRepeatCount').value,
+      word: document.getElementById('wordRepeatCount').value,
+      from: document.getElementById('rangeFrom').value,
+      to: document.getElementById('rangeTo').value
+    },
+    drillSettings: getDrillSettings(),
+    savedAt: Date.now()
+  };
+
+  await saveProjectToStorage(projectData);
+  projectMeta.savedAt = Date.now();
+  projectMeta.count = projectData.count;
+  await saveProjectsIndex();
+  updateSaveInfo();
+}
+
+async function clearAll() {
+  if (!confirm('مسح المحتوى الحالي؟ (المشاريع المحفوظة هتفضل موجودة)')) return;
+
+  if (isDrilling) stopDrill();
+
+  autoSaveEnabled = false;
+  currentProjectId = null;
+  await saveCurrentProjectId(null);
+
+  currentWords = [];
+  currentConversations = [];
+  document.getElementById('textInput').value = '';
+  document.getElementById('stats').classList.remove('show');
+
+  document.getElementById('deRepeatCount').value = 1;
+  document.getElementById('enRepeatCount').value = 1;
+  document.getElementById('arRepeatCount').value = 1;
+  document.getElementById('wordRepeatCount').value = 1;
+  document.getElementById('rangeFrom').value = 1;
+  document.getElementById('rangeTo').value = '';
+
+  sortEnabled = false;
+  updateSortButton();
+
+  renderTable();
+  renderProjectsList();
+  updateSaveInfo();
+  updateRangeInfo();
+
+  autoSaveEnabled = true;
+  toast('🗑️ تم المسح — جاهز لمشروع جديد');
+}
+
+function updateSortButton() {
+  const sortBtn = document.getElementById('sortToggleBtn');
+  if (!sortBtn) return;
+  if (sortEnabled) {
+    sortBtn.textContent = '🔀 ترتيب: مفعل';
+    sortBtn.classList.add('active');
+  } else {
+    sortBtn.textContent = '🔀 ترتيب: معطل';
+    sortBtn.classList.remove('active');
+  }
+}
+
+async function openProject(id) {
+  try {
+    const data = await loadProjectFromStorage(id);
+    if (!data) { toast('❌ المشروع مش موجود'); return; }
+
+    autoSaveEnabled = false;
+    currentProjectId = id;
+    await saveCurrentProjectId(id);
+
+    const textInput = document.getElementById('textInput');
+    if (textInput) textInput.value = data.text || '';
+
+    if (data.viewMode && ['two-col', 'three-col', 'conversation'].includes(data.viewMode)) {
+      viewMode = data.viewMode;
+      document.getElementById('modeBtnTwo').classList.toggle('active', viewMode === 'two-col');
+      document.getElementById('modeBtnThree').classList.toggle('active', viewMode === 'three-col');
+      document.getElementById('modeBtnConv').classList.toggle('active', viewMode === 'conversation');
+
+      const wrap = document.getElementById('textInputWrap');
+      const label = document.getElementById('textInputLabel');
+      const hint = document.getElementById('formatHint');
+      const area = document.getElementById('textInput');
+      const drillBtn = document.getElementById('drillBtn');
+      const drillBox = document.getElementById('drillBox');
+
+      if (viewMode === 'conversation') {
+        wrap.classList.add('conv-mode');
+        label.textContent = '💬 الصق المحادثات هنا:';
+        hint.innerHTML = 'كل سؤال: <b>## رقم. سؤال إنجليزي</b><br>ثم: <b>## رقم. سؤال ألماني</b><br>ثم أجوبة متبادلة: <b>- إنجليزي</b> / <b>- ألماني</b>';
+        hint.style.direction = 'rtl';
+        hint.style.textAlign = 'right';
+        if (drillBtn) drillBtn.style.display = 'none';
+        if (drillBox) drillBox.style.display = 'none';
+      } else {
+        wrap.classList.remove('conv-mode');
+        label.textContent = '📝 الصق النص هنا:';
+        hint.textContent = 'التنسيق: German : English : Arabic — مثال: der Cousin, -s : cousin : ابن العم';
+        hint.style.direction = 'ltr';
+        hint.style.textAlign = 'left';
+        const showDrill = (viewMode === 'three-col');
+        if (drillBtn) drillBtn.style.display = showDrill ? 'block' : 'none';
+        if (drillBox) drillBox.style.display = showDrill ? 'block' : 'none';
+      }
+    }
+
+    if (data.conversations && Array.isArray(data.conversations) && data.conversations.length > 0) {
+      currentConversations = data.conversations;
+    } else if (data.text && data.text.trim() && viewMode === 'conversation') {
+      currentConversations = extractConversations(data.text);
+    } else {
+      currentConversations = [];
+    }
+
+    if (data.words && Array.isArray(data.words) && data.words.length > 0) {
+      currentWords = data.words;
+    } else if (data.text && data.text.trim() && viewMode !== 'conversation') {
+      const parsed = extractWords(data.text);
+      currentWords = parsed.map(p => ({
+        german: p.german, article: p.article, plural: p.plural, pluralFull: p.pluralFull, level: p.level,
+        pron: pronunciation(p.german), english: p.english, arabic: p.arabic,
+        type: classifyWord(p.german, !!p.article)
+      }));
+    } else {
+      currentWords = [];
+    }
+
+    sortEnabled = !!data.sortEnabled;
+    updateSortButton();
+
+    if (data.repeatSettings) {
+      document.getElementById('deRepeatCount').value = data.repeatSettings.de ?? 1;
+      document.getElementById('enRepeatCount').value = data.repeatSettings.en ?? 1;
+      document.getElementById('arRepeatCount').value = data.repeatSettings.ar ?? 1;
+      document.getElementById('wordRepeatCount').value = data.repeatSettings.word ?? 1;
+      document.getElementById('rangeFrom').value = data.repeatSettings.from || 1;
+      document.getElementById('rangeTo').value = data.repeatSettings.to || '';
+    }
+
+    if (data.drillSettings) {
+      applyDrillSettings(data.drillSettings);
+    }
+
+    renderTable();
+    updateRangeInfo();
+    renderProjectsList();
+    updateSaveInfo();
+
+    if (viewMode === 'conversation') {
+      showStats(`📂 <strong>${data.name}</strong> — 💬 ${currentConversations.length} محادثة`);
+    } else {
+      const enCount = currentWords.filter(w => w.english).length;
+      const arCount = currentWords.filter(w => w.arabic).length;
+      showStats(`📂 <strong>${data.name}</strong> — ${currentWords.length} كلمة — <span style="color:#059669;">🇬🇧 ${enCount}</span> — <span style="color:#b45309;">🇸🇦 ${arCount}</span>`);
+    }
+
+    autoSaveEnabled = true;
+    toast(`📂 "${data.name}"`);
+
+    setTimeout(() => {
+      const resultsContainer = document.getElementById('resultsContainer');
+      if (resultsContainer && resultsContainer.children.length > 0) {
+        resultsContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 300);
+
+  } catch(e) {
+    autoSaveEnabled = true;
+    toast('❌ فشل: ' + e.message);
+  }
+}
+
+function saveAsNewProject() {
+  const text = document.getElementById('textInput').value;
+  const hasContent = text.trim() || currentWords.length > 0 || currentConversations.length > 0;
+  if (!hasContent) { toast('⚠️ مفيش حاجة تحفظها'); return; }
+
+  const modal = document.getElementById('projectModal');
+  const input = document.getElementById('projectNameInput');
+  input.value = `مشروع ${projectsIndex.length + 1}`;
+  modal.classList.add('open');
+  setTimeout(() => { input.focus(); input.select(); }, 100);
+}
+
+async function confirmSaveProject() {
+  const name = document.getElementById('projectNameInput').value.trim();
+  if (!name) { toast('⚠️ اكتب اسم'); return; }
+
+  closeProjectModal();
+
+  const id = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+  const projectData = {
+    id, name,
+    text: document.getElementById('textInput').value,
+    words: currentWords,
+    conversations: currentConversations,
+    count: viewMode === 'conversation' ? currentConversations.length : currentWords.length,
+    sortEnabled,
+    viewMode,
+    repeatSettings: {
+      de: document.getElementById('deRepeatCount').value,
+      en: document.getElementById('enRepeatCount').value,
+      ar: document.getElementById('arRepeatCount').value,
+      word: document.getElementById('wordRepeatCount').value,
+      from: document.getElementById('rangeFrom').value,
+      to: document.getElementById('rangeTo').value
+    },
+    drillSettings: getDrillSettings(),
+    savedAt: Date.now()
+  };
+
+  const result = await saveProjectToStorage(projectData);
+  if (!result.ok) { toast('❌ فشل الحفظ'); return; }
+
+  projectsIndex.push({ id, name, count: projectData.count, savedAt: Date.now() });
+  await saveProjectsIndex();
+  currentProjectId = id;
+  await saveCurrentProjectId(id);
+
+  renderProjectsList();
+  updateSaveInfo();
+  toast(`✅ "${name}" — ${result.mode}`);
+}
+
+function closeProjectModal() {
+  document.getElementById('projectModal').classList.remove('open');
+}
+
+async function saveCurrentProject() {
+  if (!currentProjectId) { saveAsNewProject(); return; }
+  const projectMeta = projectsIndex.find(p => p.id === currentProjectId);
+  if (!projectMeta) { saveAsNewProject(); return; }
+
+  const projectData = {
+    id: currentProjectId,
+    name: projectMeta.name,
+    text: document.getElementById('textInput').value,
+    words: currentWords,
+    conversations: currentConversations,
+    count: viewMode === 'conversation' ? currentConversations.length : currentWords.length,
+    sortEnabled,
+    viewMode,
+    repeatSettings: {
+      de: document.getElementById('deRepeatCount').value,
+      en: document.getElementById('enRepeatCount').value,
+      ar: document.getElementById('arRepeatCount').value,
+      word: document.getElementById('wordRepeatCount').value,
+      from: document.getElementById('rangeFrom').value,
+      to: document.getElementById('rangeTo').value
+    },
+    drillSettings: getDrillSettings(),
+    savedAt: Date.now()
+  };
+
+  const result = await saveProjectToStorage(projectData);
+  if (!result.ok) { toast('❌ فشل الحفظ'); return; }
+
+  projectMeta.savedAt = Date.now();
+  projectMeta.count = projectData.count;
+  await saveProjectsIndex();
+
+  renderProjectsList();
+  updateSaveInfo();
+  toast(`💾 "${projectMeta.name}"`);
+}
+
+async function deleteProject(id) {
+  const projectMeta = projectsIndex.find(p => p.id === id);
+  if (!projectMeta) { toast('❌ المشروع مش موجود'); return; }
+  if (!confirm(`حذف مشروع "${projectMeta.name}"؟`)) return;
+
+  try {
+    await deleteProjectFromStorage(id);
+    projectsIndex = projectsIndex.filter(p => p.id !== id);
+    await saveProjectsIndex();
+
+    if (currentProjectId === id) {
+      currentProjectId = null;
+      await saveCurrentProjectId(null);
+      currentWords = [];
+      currentConversations = [];
+      document.getElementById('textInput').value = '';
+      document.getElementById('stats').classList.remove('show');
+      renderTable();
+    }
+
+    renderProjectsList();
+    updateSaveInfo();
+    toast(`🗑️ تم حذف "${projectMeta.name}"`);
+  } catch(e) {
+    toast('❌ فشل: ' + e.message);
+  }
+}
+
+function renderProjectsList() {
+  const list = document.getElementById('projectsList');
+  const count = document.getElementById('projectsCount');
+  count.textContent = projectsIndex.length;
+
+  if (projectsIndex.length === 0) {
+    list.innerHTML = '<div class="projects-empty">لا توجد مشاريع</div>';
+    return;
+  }
+
+  const sorted = [...projectsIndex].sort((a, b) => b.savedAt - a.savedAt);
+  list.innerHTML = '';
+
+  sorted.forEach(project => {
+    const div = document.createElement('div');
+    div.className = 'project-item' + (project.id === currentProjectId ? ' active' : '');
+    div.innerHTML = `
+      <div class="info" onclick="openProject('${project.id}')">
+        <div class="name">📁 ${project.name}</div>
+        <div class="meta">${project.count} عنصر — ${new Date(project.savedAt).toLocaleString('ar-EG')}</div>
+      </div>
+      <div class="actions">
+        <button class="icon-btn" onclick="event.stopPropagation(); openProject('${project.id}')" title="فتح">📂</button>
+        <button class="icon-btn delete" onclick="event.stopPropagation(); deleteProject('${project.id}')" title="حذف">🗑️</button>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function updateSaveInfo() {
+  const el = document.getElementById('saveInfo');
+  if (currentProjectId) {
+    const project = projectsIndex.find(p => p.id === currentProjectId);
+    if (project) {
+      el.textContent = `📁 "${project.name}" — ${project.count} عنصر`;
+      el.style.background = '#d1fae5';
+      el.style.borderColor = '#059669';
+      el.style.color = '#065f46';
+      return;
+    }
+  }
+  el.textContent = '💾 مفيش مشروع محدد — جاهز لمشروع جديد';
+  el.style.background = '#fef3c7';
+  el.style.borderColor = '#f59e0b';
+  el.style.color = '#92400e';
+}
+
+async function importWordFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  showLoading('📄 جاري قراءة الملف...');
+
+  try {
+    const fileName = file.name.toLowerCase();
+    let fullText = '';
+
+    if (fileName.endsWith('.docx')) {
+      const arrayBuffer = await file.arrayBuffer();
+      if (typeof mammoth === 'undefined') throw new Error('مكتبة mammoth مش محملة');
+      const result = await mammoth.extractRawText({ arrayBuffer });
+      fullText = result.value;
+    } else if (fileName.endsWith('.doc')) {
+      toast('⚠️ ملف .doc قديم');
+      fullText = await file.text();
+    } else if (fileName.endsWith('.txt')) {
+      fullText = await file.text();
+    } else {
+      throw new Error('صيغة غير مدعومة');
+    }
+
+    if (!fullText.trim()) { hideLoading(); toast('❌ الملف فاضي'); return; }
+
+    document.getElementById('textInput').value = fullText;
+    hideLoading();
+    processText();
+    toast(`📄 تم استيراد "${file.name}"`);
+  } catch(e) {
+    hideLoading();
+    try {
+      const fallbackText = await file.text();
+      if (fallbackText.trim() && !fallbackText.includes('PK')) {
+        document.getElementById('textInput').value = fallbackText;
+        processText();
+        toast('⚠️ تم استخراج النص بطريقة بديلة');
+      } else {
+        toast('❌ فشل: ' + e.message);
+      }
+    } catch(e2) {
+      toast('❌ فشل: ' + e.message);
+    }
+  }
+  event.target.value = '';
+}
+
+async function exportAllProjects() {
+  if (projectsIndex.length === 0) { toast('⚠️ مفيش مشاريع'); return; }
+  try {
+    toast('⏳ جاري تجهيز التصدير...');
+    const allProjects = [];
+    for (const meta of projectsIndex) {
+      const project = await loadProjectFromStorage(meta.id);
+      if (project) allProjects.push(project);
+    }
+    if (allProjects.length === 0) { toast('❌ مفيش بيانات'); return; }
+
+    const data = { version: 9, exportedAt: Date.now(), count: allProjects.length, projects: allProjects };
+    const json = JSON.stringify(data, null, 2);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `german_vocab_backup_${new Date().toISOString().slice(0, 10)}.json`;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 100);
+
+    toast(`📤 تم تصدير ${allProjects.length} مشروع`);
+  } catch(e) {
+    toast('❌ فشل: ' + e.message);
+  }
+}
+
+async function importProjects(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    toast('⏳ جاري الاستيراد...');
+    const text = await file.text();
+    const data = JSON.parse(text);
+
+    if (!data.projects || !Array.isArray(data.projects)) {
+      toast('❌ ملف غير صحيح');
+      event.target.value = '';
+      return;
+    }
+
+    let imported = 0;
+    for (const project of data.projects) {
+      const existing = projectsIndex.find(p => p.id === project.id);
+      if (existing) {
+        project.id = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      }
+      const result = await saveProjectToStorage(project);
+      if (result.ok) {
+        projectsIndex.push({
+          id: project.id, name: project.name,
+          count: project.count || project.words?.length || project.conversations?.length || 0,
+          savedAt: project.savedAt || Date.now()
+        });
+        imported++;
+      }
+    }
+    await saveProjectsIndex();
+    renderProjectsList();
+    toast(`📥 تم استيراد ${imported} مشروع`);
+  } catch(e) {
+    toast('❌ فشل: ' + e.message);
+  }
+  event.target.value = '';
+}
+
+function scrollToSection(sectionType) {
+  if (viewMode === 'conversation') { toast('⚠️ التنقل متاح في أنظمة الكلمات فقط'); return; }
+  if (!currentWords.length) { toast('⚠️ مفيش كلمات'); return; }
+  if (viewMode === 'two-col' && !sortEnabled) { toast('⚠️ فعّل الترتيب الأول'); return; }
+
+  let target = null;
+  if (viewMode === 'three-col') {
+    const classMap = { der: '.der-col', die: '.die-col', das: '.das-col', verbs: '.verb-col', others: '.other-col' };
+    target = document.querySelector(classMap[sectionType]);
+  } else {
+    target = document.querySelector(`.section-header.${sectionType}`);
+  }
+
+  if (!target) { toast('⚠️ مفيش كلمات في القسم ده'); return; }
+  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  target.classList.add('highlight');
+  setTimeout(() => target.classList.remove('highlight'), 1500);
+  toast(`📍 ${getSectionName(sectionType)}`);
+}
+
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  toast('⬆️ لأعلى الصفحة');
+}
+
+function getSectionName(type) {
+  const names = { der: '♂ der', die: '♀ die', das: '⚪ das', verbs: '🔧 أفعال', others: '📝 أخرى' };
+  return names[type] || type;
+}
+
+function updateQuickNavCounts() {
+  if (viewMode === 'conversation') {
+    ['navDerCount','navDieCount','navDasCount','navVerbsCount','navOthersCount'].forEach(id => {
+      document.getElementById(id).textContent = '0';
+    });
+    ['qn-der','qn-die','qn-das','qn-verbs','qn-others'].forEach(cls => {
+      document.querySelector('.quick-nav-btn.' + cls).disabled = true;
+    });
+    return;
+  }
+
+  const groups = { der: 0, die: 0, das: 0, verbs: 0, others: 0 };
+  for (const w of currentWords) {
+    if (w.article === 'der') groups.der++;
+    else if (w.article === 'die') groups.die++;
+    else if (w.article === 'das') groups.das++;
+    else if (w.type === 'verb') groups.verbs++;
+    else groups.others++;
+  }
+
+  document.getElementById('navDerCount').textContent = groups.der;
+  document.getElementById('navDieCount').textContent = groups.die;
+  document.getElementById('navDasCount').textContent = groups.das;
+  document.getElementById('navVerbsCount').textContent = groups.verbs;
+  document.getElementById('navOthersCount').textContent = groups.others;
+
+  const navActive = (viewMode === 'three-col') || sortEnabled;
+  document.querySelector('.quick-nav-btn.qn-der').disabled = groups.der === 0 || !navActive;
+  document.querySelector('.quick-nav-btn.qn-die').disabled = groups.die === 0 || !navActive;
+  document.querySelector('.quick-nav-btn.qn-das').disabled = groups.das === 0 || !navActive;
+  document.querySelector('.quick-nav-btn.qn-verbs').disabled = groups.verbs === 0 || !navActive;
+  document.querySelector('.quick-nav-btn.qn-others').disabled = groups.others === 0 || !navActive;
+}
+
+const COMMON_VERBS = new Set([
+  'sein', 'haben', 'werden', 'gehen', 'kommen', 'sehen', 'hören', 'sprechen',
+  'lesen', 'schreiben', 'lernen', 'arbeiten', 'spielen', 'schlafen', 'fahren',
+  'fliegen', 'schwimmen', 'laufen', 'tanzen', 'singen', 'machen', 'sagen',
+  'fragen', 'antworten', 'verstehen', 'wissen', 'kennen', 'denken', 'glauben',
+  'finden', 'suchen', 'helfen', 'wollen', 'mögen', 'können', 'müssen',
+  'dürfen', 'sollen', 'geben', 'nehmen', 'bringen', 'holen', 'öffnen',
+  'schließen', 'beginnen', 'bleiben', 'wohnen', 'leben', 'sterben', 'lachen',
+  'weinen', 'verkaufen', 'danken', 'kaufen', 'bezahlen', 'brauchen', 'kosten',
+  'bestellen', 'trinken', 'essen', 'besuchen', 'einladen', 'lieben',
+  'vorstellen', 'erwarten', 'heiraten', 'trennen', 'verheiraten',
+  'verloben', 'ärgern', 'aussehen'
+]);
+
+function classifyWord(germanWord, hasArticle) {
+  if (hasArticle) return 'noun';
+  const w = germanWord.toLowerCase().trim();
+  if (w.startsWith('sich ')) return 'verb';
+  if (COMMON_VERBS.has(w)) return 'verb';
+  if (w.endsWith('ieren') && w.length > 6) return 'verb';
+  if (w.endsWith('eln') && w.length > 4) return 'verb';
+  if (w.endsWith('ern') && w.length > 4) return 'verb';
+  if (w.endsWith('en') && w.length > 4) return 'verb';
+  if (w.startsWith('ge') && w.endsWith('t') && w.length > 5) return 'verb';
+  return 'none';
+}
+
+function pronunciation(w) {
+  if (!w) return '';
+  let p = w.toLowerCase()
+    .replace(/tsch/g, 'CH').replace(/sch/g, 'SH').replace(/ch/g, 'KH')
+    .replace(/sp/g, 'SHP').replace(/st/g, 'SHT')
+    .replace(/ei/g, 'AI').replace(/ie/g, 'I').replace(/eu/g, 'OY').replace(/au/g, 'AU')
+    .replace(/ä/g, 'E').replace(/ö/g, 'OE').replace(/ü/g, 'U')
+    .replace(/v/g, 'F').replace(/w/g, 'V').replace(/z/g, 'TS').replace(/ß/g, 'S')
+    .toUpperCase();
+  return (p.match(/[^AEIOU]*[AEIOU]+[^AEIOU]*/g) || [p]).join('-');
+}
+
+function parseLine(line) {
+  line = line.trim();
+  if (!line) return null;
+  if (/^\d+\.?$/.test(line)) return null;
+  if (/^[0-9\s.]+$/.test(line)) return null;
+
+  const parts = line.split(':').map(p => p.trim());
+  if (parts.length < 2) return null;
+
+  let germanPart = parts[0] || '';
+  let englishPart = parts[1] || '';
+  let arabicPart = parts[2] || '';
+
+  if (parts.length > 3) arabicPart = parts.slice(2).join(':').trim();
+  if (!germanPart) return null;
+
+  let article = '';
+  let rest = germanPart;
+
+  let level = '';
+  const lm = rest.match(/\b(A1|A2|B1|B2|C1|C2)\b\s*$/);
+  if (lm) { level = lm[1]; rest = rest.slice(0, lm.index).trim(); }
+
+  const am = rest.match(/^(der|die|das)\s+/i);
+  if (am) { article = am[1].toLowerCase(); rest = rest.slice(am[0].length).trim(); }
+
+  let german = rest;
+  let plural = '';
+  const ci = rest.indexOf(',');
+  if (ci !== -1) {
+    german = rest.slice(0, ci).trim();
+    plural = rest.slice(ci + 1).trim();
+  } else {
+    const si = rest.indexOf('/');
+    if (si !== -1) {
+      german = rest.slice(0, si).trim();
+      plural = rest.slice(si + 1).trim();
+    }
+  }
+
+  german = german.replace(/[()]/g, '').trim();
+  if (!german) return null;
+
+  let pluralFull = '';
+  if (plural) pluralFull = buildPluralFull(german, plural);
+
+  return { german, article, plural, pluralFull, level, english: englishPart, arabic: arabicPart };
+}
+
+function buildPluralFull(german, plural) {
+  const p = plural.trim();
+  if (!p || p === '-') return '';
+  if (p.startsWith('-')) return 'die ' + german + p.slice(1);
+  if (p.startsWith('die ')) return p;
+  return 'die ' + p;
+}
+
+function extractWords(text) {
+  const lines = text.split('\n');
+  const result = [];
+  const seen = new Set();
+  for (const line of lines) {
+    const p = parseLine(line);
+    if (!p) continue;
+    const k = p.german.toLowerCase();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    result.push(p);
+  }
+  return result;
+}
+
+function extractConversations(text) {
+  const lines = text.split('\n');
+  const result = [];
+  let pendingQEn = null;
+  let currentQDe = null;
+  let currentAnswers = [];
+
+  const pushCurrent = () => {
+    if (pendingQEn && currentQDe && currentAnswers.length > 0) {
+      result.push({
+        questionEn: pendingQEn,
+        questionDe: currentQDe,
+        answers: currentAnswers.slice(),
+        questionPron: pronunciation(currentQDe.replace(/[?.!,]/g, ''))
+      });
+    }
+    pendingQEn = null;
+    currentQDe = null;
+    currentAnswers = [];
+  };
+
+  const cleanQuestion = (raw) => {
+    return raw
+      .replace(/^#{1,6}\s*/, '')
+      .replace(/^\d+\s*[.\/]\s*/, '')
+      .replace(/^\d+\s*[-–]\s*/, '')
+      .trim();
+  };
+
+  const isQuestionLine = (line) => {
+    if (/^#{1,6}\s*\d+\s*[.\/]/.test(line)) return true;
+    if (/^\d+\s*[.\/]\s+\S/.test(line)) return true;
+    return false;
+  };
+
+  const isAnswerLine = (line) => /^[-•●▪◦]\s+/.test(line);
+
+  const isEnglish = (s) => {
+    if (/[äöüßÄÖÜ]/.test(s)) return false;
+    const enWords = /\b(the|is|are|am|my|your|what|who|how|where|when|why|name|from|live|speak|have|do|does|can|good|yes|no|not|and|or|but|with|for|about|this|that|these|those|hello|hi|goodbye|please|thank|very|much|also|too|here|there|you|they|we|he|she|it|was|were|been|be|being|will|would|should|could|may|might|must|shall|his|her|their|our|its|me|him|us|them|an|a|in|on|at|to|of|by|as|up|down|out|off|over|under|again|then|once|only|just|more|most|some|any|all|each|every|both|few|many|own|same|so|than|now|don|should|would|could)\b/i;
+    if (enWords.test(s)) return true;
+    const deWords = /\b(ich|du|sie|er|wir|ihr|das|der|die|ein|eine|einen|einem|einer|nicht|und|oder|aber|ist|bin|bist|sind|seid|heiße|heißen|komme|kommen|wohne|wohnen|spreche|sprechen|habe|haben|kann|können|möchte|möchten|gern|sehr|gut|auch|hier|dort|wie|was|wer|wo|wann|warum|mein|meine|dein|deine|sein|seine|ihre|unser|euer|kommt|aus|von|zu|mit|bei|nach|über|unter|vor|für|gegen|ohne|um|durch|entlang|während|wegen|trotz|statt|innerhalb|außerhalb|dieser|diese|dieses|jener|jene|jenes|welcher|welche|welches|ja|nein|doch|vielleicht|sicher|natürlich|bitte|danke|entschuldigung|hallo|tschüss|wiedersehen|guten|morgen|tag|abend|nacht|uhr|jahr|jahre|jahren|monat|monate|woche|wochen|tag|tage|tagen|stunde|stunden|minute|minuten|sekunde|sekunden)\b/i;
+    if (deWords.test(s)) return false;
+    return true;
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    if (/^=+\s*Page/i.test(line)) continue;
+    if (/^#+\s*Kommunikation/i.test(line)) continue;
+    if (/^#+\s*Kapital/i.test(line)) continue;
+
+    if (isQuestionLine(line)) {
+      const q = cleanQuestion(line);
+      if (!q) continue;
+
+      if (isEnglish(q)) {
+        if (pendingQEn && currentQDe && currentAnswers.length > 0) pushCurrent();
+        pendingQEn = q;
+        if (!currentQDe) currentAnswers = [];
+      } else {
+        if (pendingQEn) {
+          currentQDe = q;
+        } else {
+          currentQDe = q;
+          pendingQEn = q;
+        }
+      }
+      continue;
+    }
+
+    if (isAnswerLine(line)) {
+      const ans = line.replace(/^[-•●▪◦]\s+/, '').trim();
+      if (!ans) continue;
+
+      if (isEnglish(ans)) {
+        currentAnswers.push({ en: ans, de: '' });
+      } else {
+        if (currentAnswers.length > 0 && !currentAnswers[currentAnswers.length - 1].de) {
+          currentAnswers[currentAnswers.length - 1].de = ans;
+        } else {
+          currentAnswers.push({ en: '', de: ans });
+        }
+      }
+      continue;
+    }
+  }
+
+  pushCurrent();
+  return result;
+}
+
+function repeatValue(id) {
+  const el = document.getElementById(id);
+  const v = parseInt(el && el.value, 10);
+  if (!isFinite(v)) return 1;
+  return Math.max(0, Math.min(20, v));
+}
+
+function updateRangeInfo() {
+  const total = viewMode === 'conversation' ? currentConversations.length : currentWords.length;
+  document.getElementById('rangeBadge').textContent =
+    viewMode === 'conversation' ? `${total} محادثة` : `${total} كلمة`;
+
+  const rangeInfo = document.getElementById('rangeInfo');
+  const totalInfo = document.getElementById('totalInfo');
+
+  if (total === 0) {
+    rangeInfo.textContent = 'اتركه فارغ = الكل';
+    totalInfo.textContent = '—';
+    return;
+  }
+
+  const fromVal = parseInt(document.getElementById('rangeFrom').value) || 1;
+  const toRaw = document.getElementById('rangeTo').value;
+  const from = Math.max(1, Math.min(fromVal, total));
+  const to = toRaw ? Math.max(from, Math.min(parseInt(toRaw), total)) : total;
+
+  rangeInfo.textContent = `النطاق: ${from} → ${to}`;
+
+  const deC = repeatValue('deRepeatCount');
+  const enC = repeatValue('enRepeatCount');
+  const arC = repeatValue('arRepeatCount');
+  const wordC = repeatValue('wordRepeatCount');
+
+  const count = to - from + 1;
+  let totalPlay;
+  if (viewMode === 'conversation') {
+    totalPlay = count * wordC * Math.max(deC, 1) * 2;
+  } else {
+    totalPlay = count * wordC * (deC + enC + arC);
+  }
+  totalInfo.textContent = `إجمالي: ${totalPlay} نطق`;
+}
+
+['rangeFrom', 'rangeTo', 'deRepeatCount', 'enRepeatCount', 'arRepeatCount', 'wordRepeatCount'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', () => {
+    updateRangeInfo();
+    autoSaveCurrentProject();
+  });
+});
+
+function renderTable() {
+  const container = document.getElementById('resultsContainer');
+  const empty = document.getElementById('emptyState');
+
+  const hasContent = viewMode === 'conversation' ? currentConversations.length > 0 : currentWords.length > 0;
+  if (!hasContent) {
+    container.innerHTML = '';
+    empty.style.display = 'block';
+    empty.textContent = viewMode === 'conversation'
+      ? '💬 الصق المحادثات واضغط "معالجة النص"'
+      : '📥 الصق النص واضغط "معالجة النص"';
+    updateRangeInfo();
+    updateQuickNavCounts();
+    return;
+  }
+
+  empty.style.display = 'none';
+
+  if (viewMode === 'conversation') {
+    container.innerHTML = renderConversations();
+  } else if (viewMode === 'three-col') {
+    container.innerHTML = renderThreeCol();
+  } else {
+    if (!sortEnabled) {
+      let html = `<div class="section-header others">📋 كل الكلمات (${currentWords.length})</div>`;
+      html += renderGroupTable(currentWords);
+      container.innerHTML = html;
+    } else {
+      const groups = { der: [], die: [], das: [], verb: [], none: [] };
+      for (const w of currentWords) {
+        if (w.article === 'der') groups.der.push(w);
+        else if (w.article === 'die') groups.die.push(w);
+        else if (w.article === 'das') groups.das.push(w);
+        else if (w.type === 'verb') groups.verb.push(w);
+        else groups.none.push(w);
+      }
+      let html = '';
+      if (groups.der.length > 0) { html += `<div class="section-header der">♂ der — مذكر (${groups.der.length})</div>`; html += renderGroupTable(groups.der); }
+      if (groups.die.length > 0) { html += `<div class="section-header die">♀ die — مؤنث (${groups.die.length})</div>`; html += renderGroupTable(groups.die); }
+      if (groups.das.length > 0) { html += `<div class="section-header das">⚪ das — محايد (${groups.das.length})</div>`; html += renderGroupTable(groups.das); }
+      if (groups.verb.length > 0) { html += `<div class="section-header verbs">🔧 أفعال (${groups.verb.length})</div>`; html += renderGroupTable(groups.verb); }
+      if (groups.none.length > 0) { html += `<div class="section-header others">📝 أخرى (${groups.none.length})</div>`; html += renderGroupTable(groups.none); }
+      container.innerHTML = html;
+    }
+  }
+
+  // ربط الأحداث
+  container.querySelectorAll('.speak-de').forEach(el => {
+    el.onclick = () => speakGerman(currentWords[+el.dataset.i]);
+  });
+  container.querySelectorAll('.speak-en').forEach(el => {
+    el.onclick = (e) => { e.stopPropagation(); const w = currentWords[+el.dataset.i]; if (w.english) speak(w.english, 'en-US'); };
+  });
+  container.querySelectorAll('.speak-ar').forEach(el => {
+    el.onclick = (e) => { e.stopPropagation(); const w = currentWords[+el.dataset.i]; if (w.arabic) speak(w.arabic, 'ar-SA'); };
+  });
+  container.querySelectorAll('.col-item').forEach(el => {
+    el.onclick = () => speakGerman(currentWords[+el.dataset.i]);
+  });
+
+  // محادثات
+  container.querySelectorAll('.conv-speak-q-en').forEach(el => {
+    el.onclick = (e) => { e.stopPropagation(); const c = currentConversations[+el.dataset.i]; if (c) speak(c.questionEn, 'en-US'); };
+  });
+  container.querySelectorAll('.conv-speak-q-de').forEach(el => {
+    el.onclick = (e) => { e.stopPropagation(); const c = currentConversations[+el.dataset.i]; if (c) speak(c.questionDe, 'de-DE'); };
+  });
+  container.querySelectorAll('.conv-speak-a-en').forEach(el => {
+    el.onclick = (e) => {
+      e.stopPropagation();
+      const c = currentConversations[+el.dataset.i];
+      const j = +el.dataset.j;
+      if (!c) return;
+      const enAnswers = c.answers.filter(a => a.en);
+      if (enAnswers[j]) speak(enAnswers[j].en, 'en-US');
+    };
+  });
+  container.querySelectorAll('.conv-speak-a-de').forEach(el => {
+    el.onclick = (e) => {
+      e.stopPropagation();
+      const c = currentConversations[+el.dataset.i];
+      const j = +el.dataset.j;
+      if (!c) return;
+      const deAnswers = c.answers.filter(a => a.de);
+      if (deAnswers[j]) speak(deAnswers[j].de, 'de-DE');
+    };
+  });
+  container.querySelectorAll('.conv-speak-all').forEach(el => {
+    el.onclick = (e) => { e.stopPropagation(); playConversation(+el.dataset.i); };
+  });
+  container.querySelectorAll('.q-de').forEach(el => {
+    el.onclick = () => { const c = currentConversations[+el.dataset.i]; if (c) speak(c.questionDe, 'de-DE'); };
+  });
+  container.querySelectorAll('.a-de-line').forEach(el => {
+    el.onclick = () => { const c = currentConversations[+el.dataset.i]; if (c) {
+      const deAnswers = c.answers.filter(a => a.de).map(a => a.de);
+      if (deAnswers.length > 0) speak(deAnswers.join(' / '), 'de-DE');
+    }};
+  });
+
+  updateRangeInfo();
+  updateQuickNavCounts();
+}
+
+function renderGroupTable(group) {
+  let html = `<table class="results-table show"><thead><tr>
+    <th class="col-num">#</th>
+    <th>🇩🇪 Deutsch</th>
+    <th>🇬🇧 English / 🇸🇦 العربية</th>
+    <th class="col-num">#</th>
+    <th>🇩🇪 Deutsch</th>
+    <th>🇬🇧 English / 🇸🇦 العربية</th>
+  </tr></thead><tbody>`;
+
+  for (let r = 0; r < Math.ceil(group.length / 2); r++) {
+    const w1 = group[r * 2];
+    const w2 = group[r * 2 + 1];
+    html += '<tr>';
+    if (w1) html += renderCell(w1, currentWords.indexOf(w1));
+    else html += '<td></td><td></td><td></td>';
+    if (w2) html += renderCell(w2, currentWords.indexOf(w2));
+    else html += '<td></td><td></td><td></td>';
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+  return html;
+}
+
+function renderCell(w, idx) {
+  const pl = w.pluralFull ? `<span class="plural-line">جمع: ${w.pluralFull}</span>` : '';
+  const lv = w.level ? `<span class="level-line">${w.level}</span>` : '';
+  const enBtn = w.english ? `<button class="mini-btn speak-en" data-i="${idx}">🔊</button>` : '';
+  const arBtn = w.arabic ? `<button class="mini-btn speak-ar" data-i="${idx}">🔊</button>` : '';
+
+  let articleTag = '';
+  if (w.article) {
+    const articleClass = w.article === 'der' ? 'article-der' :
+                         w.article === 'die' ? 'article-die' :
+                         w.article === 'das' ? 'article-das' : '';
+    articleTag = `<span class="article-tag ${articleClass}">${w.article}</span>`;
+  }
+
+  return `<td class="col-num">${idx + 1}</td>` +
+    `<td class="col-de speak-de" data-i="${idx}" role="button">` +
+      `<div style="direction: ltr; text-align: left;">${articleTag}<strong style="color:#1e3c72;">${w.german}</strong> 🔊</div>` +
+      `<span class="pron">${w.pron}</span>` +
+      `${pl}` +
+      `${lv}` +
+    `</td>` +
+    `<td class="col-trans">` +
+      `<span class="en-line">${w.english || '...'} ${enBtn}</span>` +
+      `<span class="ar-line">${w.arabic || '...'} ${arBtn}</span>` +
+    `</td>`;
+}
+
+function renderThreeCol() {
+  const groups = { der: [], die: [], das: [], verb: [], none: [] };
+  for (const w of currentWords) {
+    if (w.article === 'der') groups.der.push(w);
+    else if (w.article === 'die') groups.die.push(w);
+    else if (w.article === 'das') groups.das.push(w);
+    else if (w.type === 'verb') groups.verb.push(w);
+    else groups.none.push(w);
+  }
+
+  const makeCol = (title, arr, cls) => {
+    if (arr.length === 0) {
+      return `<div class="col-box ${cls}" style="opacity:0.45;"><div class="col-box-header">${title} (0)</div><div style="text-align:center;font-size:0.75em;color:#94a3b8;padding:10px;">—</div></div>`;
+    }
+    let html = `<div class="col-box ${cls}"><div class="col-box-header">${title} (${arr.length})</div>`;
+    for (const w of arr) {
+      const idx = currentWords.indexOf(w);
+      const pluralLine = w.pluralFull ? `<span class="w-plural">جمع: ${w.pluralFull}</span>` : '';
+      html += `<div class="col-item" data-i="${idx}" title="اضغط للنطق">
+        <span class="w-de">${w.article ? w.article + ' ' : ''}${w.german}</span>
+        ${pluralLine}
+        <span class="w-tr">${w.english || ''}</span>
+        <span class="w-ar">${w.arabic || ''}</span>
+      </div>`;
+    }
+    html += `</div>`;
+    return html;
+  };
+
+  let html = `<div class="section-header others">🎨 الأعمدة الملونة — der / die / das + أفعال + أخرى</div>`;
+  html += `<div class="three-col-grid">`;
+  html += makeCol('♂ der (مذكر)', groups.der, 'der-col');
+  html += makeCol('♀ die (مؤنث)', groups.die, 'die-col');
+  html += makeCol('⚪ das (محايد)', groups.das, 'das-col');
+  html += `</div>`;
+
+  if (groups.verb.length > 0 || groups.none.length > 0) {
+    html += `<div class="three-col-grid" style="margin-top:10px;">`;
+    html += makeCol('🔧 أفعال', groups.verb, 'verb-col');
+    html += makeCol('📝 أخرى', groups.none, 'other-col');
+    html += `<div></div>`;
+    html += `</div>`;
+  }
+
+  return html;
+}
+
+function renderConversations() {
+  let html = `<table class="conv-table">`;
+  html += `<thead><tr>
+    <th>Answers / الأجوبة</th>
+    <th>Question / السؤال</th>
+  </tr></thead>`;
+  html += `<tbody>`;
+
+  for (let i = 0; i < currentConversations.length; i++) {
+    const c = currentConversations[i];
+
+    let qCell = `<td class="td-q">`;
+    qCell += `<div class="q-row">
+      <div class="q-num">${i + 1}</div>
+      <div class="q-content">
+        ${c.questionEn ? `<div class="q-en">${c.questionEn}</div>` : ''}
+        ${c.questionDe ? `<div class="q-de" data-i="${i}">${c.questionDe}</div>` : ''}
+        ${c.questionPron ? `<div class="q-pron">${c.questionPron}</div>` : ''}
+        <div class="q-speak-row">
+          ${c.questionEn ? `<button class="conv-speak conv-speak-q-en" data-i="${i}">🔊 EN</button>` : ''}
+          ${c.questionDe ? `<button class="conv-speak de conv-speak-q-de" data-i="${i}">🔊 DE</button>` : ''}
+          <button class="conv-speak-all" onclick="event.stopPropagation(); playConversation(${i})">🔊</button>
+        </div>
+      </div>
+    </div>`;
+    qCell += `</td>`;
+
+    let aCell = `<td class="td-a">`;
+    const deAnswers = c.answers.filter(a => a.de).map(a => a.de);
+    const enAnswers = c.answers.filter(a => a.en).map(a => a.en);
+
+    if (deAnswers.length === 0 && enAnswers.length === 0) {
+      aCell += `<div class="empty-answers">—</div>`;
+    } else {
+      if (deAnswers.length > 0) {
+        aCell += `<div class="a-de-line" data-i="${i}">${deAnswers.join(' / ')}</div>`;
+      }
+      if (enAnswers.length > 0) {
+        aCell += `<div class="a-en-line">${enAnswers.join(' / ')}</div>`;
+      }
+      aCell += `<div class="a-btns">`;
+      deAnswers.forEach((ans, j) => {
+        aCell += `<button class="conv-speak de conv-speak-a-de" data-i="${i}" data-j="${j}" title="نطق: ${ans}">🔊 DE ${j + 1}</button>`;
+      });
+      enAnswers.forEach((ans, j) => {
+        aCell += `<button class="conv-speak conv-speak-a-en" data-i="${i}" data-j="${j}" title="نطق: ${ans}">🔊 EN ${j + 1}</button>`;
+      });
+      aCell += `</div>`;
+    }
+    aCell += `</td>`;
+
+    html += `<tr>${aCell}${qCell}</tr>`;
+  }
+
+  html += `</tbody></table>`;
+  return html;
+}
+
+async function playConversation(i) {
+  const c = currentConversations[i];
+  if (!c) return;
+  if (c.questionDe) {
+    await speak(c.questionDe, 'de-DE');
+    await new Promise(r => setTimeout(r, 400));
+  }
+  for (const a of c.answers) {
+    if (a.de) {
+      await speak(a.de, 'de-DE');
+      await new Promise(r => setTimeout(r, 350));
+    }
+  }
+}
+
+function speak(text, lang) {
+  return new Promise(resolve => {
+    if (!window.speechSynthesis) { resolve(false); return; }
+    const t = String(text || '').trim();
+    if (!t) { resolve(false); return; }
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = lang;
+    u.rate = lang.startsWith('ar') ? 0.75 : 0.85;
+    const voices = speechSynthesis.getVoices();
+    const prefix = lang.split('-')[0].toLowerCase();
+    const v = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(prefix));
+    if (v) u.voice = v;
+    let done = false;
+    const finish = () => { if (done) return; done = true; resolve(true); };
+    u.onend = finish;
+    u.onerror = finish;
+    setTimeout(finish, 15000);
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  });
+}
+
+async function speakGerman(w) {
+  const text = w.article ? w.article + ' ' + w.german : w.german;
+  await speak(text, 'de-DE');
+  if (w.pluralFull) {
+    await new Promise(r => setTimeout(r, 300));
+    await speak(w.pluralFull, 'de-DE');
+  }
+}
+
+async function speakAll() {
+  if (isPlaying) {
+    isPlaying = false;
+    speechSynthesis.cancel();
+    document.querySelector('button[onclick="speakAll()"]').textContent = '🔊 تشغيل الكل';
+    toast('⏹️ تم الإيقاف');
+    return;
+  }
+
+  if (viewMode === 'conversation') {
+    if (!currentConversations.length) { toast('⚠️ مفيش محادثات'); return; }
+    await speakAllConversations();
+    return;
+  }
+
+  if (!currentWords.length) { toast('⚠️ مفيش كلمات'); return; }
+
+  const fromVal = parseInt(document.getElementById('rangeFrom').value) || 1;
+  const toRaw = document.getElementById('rangeTo').value;
+  const total = currentWords.length;
+  const from = Math.max(1, Math.min(fromVal, total));
+  const to = toRaw ? Math.max(from, Math.min(parseInt(toRaw), total)) : total;
+  const wordsToPlay = currentWords.slice(from - 1, to);
+
+  if (wordsToPlay.length === 0) { toast('⚠️ النطاق فارغ'); return; }
+
+  const deC = repeatValue('deRepeatCount');
+  const enC = repeatValue('enRepeatCount');
+  const arC = repeatValue('arRepeatCount');
+  const wordC = repeatValue('wordRepeatCount');
+
+  if (wordC === 0 || (deC === 0 && enC === 0 && arC === 0)) {
+    toast('⚠️ كل اللغات = 0');
+    return;
+  }
+
+  isPlaying = true;
+  const btn = document.querySelector('button[onclick="speakAll()"]');
+  btn.textContent = '⏹️ إيقاف';
+  toast(`🔊 ${wordsToPlay.length} كلمة`);
+
+  for (let wIdx = 0; wIdx < wordsToPlay.length; wIdx++) {
+    if (!isPlaying) break;
+    const w = wordsToPlay[wIdx];
+
+    for (let cycle = 0; cycle < wordC; cycle++) {
+      if (!isPlaying) break;
+      if (deC > 0) {
+        for (let i = 0; i < deC; i++) {
+          if (!isPlaying) break;
+          await speakGerman(w);
+          await new Promise(r => setTimeout(r, 300));
+        }
+      }
+      if (enC > 0 && w.english) {
+        for (let i = 0; i < enC; i++) {
+          if (!isPlaying) break;
+          await speak(w.english, 'en-US');
+          await new Promise(r => setTimeout(r, 250));
+        }
+      }
+      if (arC > 0 && w.arabic) {
+        for (let i = 0; i < arC; i++) {
+          if (!isPlaying) break;
+          await speak(w.arabic, 'ar-SA');
+          await new Promise(r => setTimeout(r, 300));
+        }
+      }
+      await new Promise(r => setTimeout(r, 400));
+    }
+  }
+
+  isPlaying = false;
+  btn.textContent = '🔊 تشغيل الكل';
+  toast(`✅ انتهى`);
+}
+
+async function speakAllConversations() {
+  const fromVal = parseInt(document.getElementById('rangeFrom').value) || 1;
+  const toRaw = document.getElementById('rangeTo').value;
+  const total = currentConversations.length;
+  const from = Math.max(1, Math.min(fromVal, total));
+  const to = toRaw ? Math.max(from, Math.min(parseInt(toRaw), total)) : total;
+  const list = currentConversations.slice(from - 1, to);
+
+  if (list.length === 0) { toast('⚠️ النطاق فارغ'); return; }
+
+  const deC = repeatValue('deRepeatCount');
+  const wordC = repeatValue('wordRepeatCount');
+
+  if (wordC === 0 || deC === 0) { toast('⚠️ عدد التكرار = 0'); return; }
+
+  isPlaying = true;
+  const btn = document.querySelector('button[onclick="speakAll()"]');
+  btn.textContent = '⏹️ إيقاف';
+  toast(`🔊 ${list.length} محادثة`);
+
+  for (let i = 0; i < list.length; i++) {
+    if (!isPlaying) break;
+    const c = list[i];
+    for (let cycle = 0; cycle < wordC; cycle++) {
+      if (!isPlaying) break;
+      for (let k = 0; k < deC; k++) {
+        if (!isPlaying) break;
+        await speak(c.questionDe, 'de-DE');
+        await new Promise(r => setTimeout(r, 300));
+      }
+      for (const a of c.answers) {
+        if (!isPlaying) break;
+        if (a.de) {
+          for (let k = 0; k < deC; k++) {
+            if (!isPlaying) break;
+            await speak(a.de, 'de-DE');
+            await new Promise(r => setTimeout(r, 300));
+          }
+        }
+      }
+      await new Promise(r => setTimeout(r, 400));
+    }
+  }
+
+  isPlaying = false;
+  btn.textContent = '🔊 تشغيل الكل';
+  toast(`✅ انتهى`);
+}
+
+function toggleSort() {
+  if (viewMode === 'conversation') { toast('⚠️ الترتيب متاح في أنظمة الكلمات فقط'); return; }
+  if (!currentWords.length) { toast('⚠️ مفيش كلمات'); return; }
+  sortEnabled = !sortEnabled;
+  updateSortButton();
+  toast(sortEnabled ? '🔀 تم الترتيب' : '📋 العرض الأصلي');
+  renderTable();
+  autoSaveCurrentProject();
+}
+
+function processText() {
+  const text = document.getElementById('textInput').value;
+  if (!text.trim()) { toast('⚠️ الصق نص أولاً'); return; }
+
+  if (viewMode === 'conversation') {
+    const parsed = extractConversations(text);
+    if (parsed.length === 0) {
+      showStats('❌ مفيش محادثات بالتنسيق الصحيح', true);
+      toast('❌ تنسيق غير صحيح');
+      return;
+    }
+    currentConversations = parsed;
+    renderTable();
+    showStats(`✅ <strong>${currentConversations.length}</strong> محادثة`);
+    if (currentProjectId) autoSaveCurrentProject();
+    toast(`✅ ${currentConversations.length} محادثة`);
+    return;
+  }
+
+  const parsed = extractWords(text);
+  if (parsed.length === 0) {
+    showStats('❌ مفيش سطور بالتنسيق الصحيح — تأكد إن كل سطر فيه ":"', true);
+    toast('❌ تنسيق غير صحيح');
+    return;
+  }
+
+  currentWords = parsed.map(p => ({
+    german: p.german, article: p.article, plural: p.plural, pluralFull: p.pluralFull, level: p.level,
+    pron: pronunciation(p.german), english: p.english, arabic: p.arabic,
+    type: classifyWord(p.german, !!p.article)
+  }));
+
+  renderTable();
+
+  const enCount = currentWords.filter(w => w.english).length;
+  const arCount = currentWords.filter(w => w.arabic).length;
+  showStats(`✅ <strong>${currentWords.length}</strong> كلمة — <span style="color:#059669;">🇬🇧 ${enCount}</span> — <span style="color:#b45309;">🇸🇦 ${arCount}</span>`);
+
+  if (currentProjectId) autoSaveCurrentProject();
+  toast(`✅ ${currentWords.length} كلمة`);
+}
+
+function showStats(html, isError = false) {
+  const stats = document.getElementById('stats');
+  stats.innerHTML = html;
+  stats.classList.remove('show', 'error');
+  if (isError) stats.classList.add('error');
+  stats.classList.add('show');
+}
+
+function printPage() {
+  const hasContent = viewMode === 'conversation' ? currentConversations.length > 0 : currentWords.length > 0;
+  if (!hasContent) { toast('⚠️ مفيش محتوى'); return; }
+  document.querySelectorAll('.results-table').forEach(t => t.classList.add('show'));
+  setTimeout(() => window.print(), 100);
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+/* ============================================================
+   ⚡ إعدادات التدريب السريع
+   ============================================================ */
+function getDrillSettings() {
+  return {
+    fast: parseFloat(document.getElementById('drillFast').value) || 2.5,
+    slow: parseFloat(document.getElementById('drillSlow').value) || 0.3,
+    repeats: parseInt(document.getElementById('drillRepeats').value) || 12,
+    pauseStart: parseInt(document.getElementById('drillPauseStart').value) || 150,
+    pauseEnd: parseInt(document.getElementById('drillPauseEnd').value) || 800
+  };
+}
+
+function applyDrillSettings(s) {
+  if (!s) return;
+  document.getElementById('drillFast').value = s.fast ?? DRILL_DEFAULTS.fast;
+  document.getElementById('drillFastNum').value = s.fast ?? DRILL_DEFAULTS.fast;
+  document.getElementById('drillSlow').value = s.slow ?? DRILL_DEFAULTS.slow;
+  document.getElementById('drillSlowNum').value = s.slow ?? DRILL_DEFAULTS.slow;
+  document.getElementById('drillRepeats').value = s.repeats ?? DRILL_DEFAULTS.repeats;
+  document.getElementById('drillPauseStart').value = s.pauseStart ?? DRILL_DEFAULTS.pauseStart;
+  document.getElementById('drillPauseEnd').value = s.pauseEnd ?? DRILL_DEFAULTS.pauseEnd;
+  updateDrillHints();
+}
+
+function resetDrillSettings() {
+  document.getElementById('drillFast').value = DRILL_DEFAULTS.fast;
+  document.getElementById('drillFastNum').value = DRILL_DEFAULTS.fast;
+  document.getElementById('drillSlow').value = DRILL_DEFAULTS.slow;
+  document.getElementById('drillSlowNum').value = DRILL_DEFAULTS.slow;
+  document.getElementById('drillRepeats').value = DRILL_DEFAULTS.repeats;
+  document.getElementById('drillPauseStart').value = DRILL_DEFAULTS.pauseStart;
+  document.getElementById('drillPauseEnd').value = DRILL_DEFAULTS.pauseEnd;
+  updateDrillHints();
+  toast('↺ تم استعادة الإعدادات الافتراضية');
+}
+
+function updateDrillHints() {
+  const s = getDrillSettings();
+  document.getElementById('drillFastHint').textContent = s.fast.toFixed(1) + 'x';
+  document.getElementById('drillSlowHint').textContent = s.slow.toFixed(2) + 'x';
+  document.getElementById('drillRepeatsHint').textContent = s.repeats + ' مرة';
+  document.getElementById('drillBadge').textContent = `${s.fast.toFixed(1)}→${s.slow.toFixed(2)} | ×${s.repeats}`;
+}
+
+/* ربط الـ slider بالـ number */
+document.getElementById('drillFast').addEventListener('input', (e) => {
+  document.getElementById('drillFastNum').value = e.target.value;
+  updateDrillHints();
+  autoSaveCurrentProject();
+});
+document.getElementById('drillFastNum').addEventListener('input', (e) => {
+  const v = Math.max(0.3, Math.min(3, parseFloat(e.target.value) || 2.5));
+  document.getElementById('drillFast').value = v;
+  updateDrillHints();
+});
+document.getElementById('drillSlow').addEventListener('input', (e) => {
+  document.getElementById('drillSlowNum').value = e.target.value;
+  updateDrillHints();
+  autoSaveCurrentProject();
+});
+document.getElementById('drillSlowNum').addEventListener('input', (e) => {
+  const v = Math.max(0.1, Math.min(1.5, parseFloat(e.target.value) || 0.3));
+  document.getElementById('drillSlow').value = v;
+  updateDrillHints();
+});
+['drillRepeats', 'drillPauseStart', 'drillPauseEnd'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', () => { updateDrillHints(); autoSaveCurrentProject(); });
+});
+
+/* ============================================================
+   ⚡ التدريب السريع - سرعة عالية جداً تنخفض تدريجياً
+   ============================================================ */
+async function startSpeedDrill() {
+  if (isDrilling) {
+    stopDrill();
+    return;
+  }
+
+  if (viewMode !== 'three-col') {
+    toast('⚠️ التدريب السريع متاح في نظام 3 أعمدة فقط');
+    return;
+  }
+  if (!currentWords.length) {
+    toast('⚠️ مفيش كلمات');
+    return;
+  }
+
+  const fromVal = parseInt(document.getElementById('rangeFrom').value) || 1;
+  const toRaw = document.getElementById('rangeTo').value;
+  const total = currentWords.length;
+  const from = Math.max(1, Math.min(fromVal, total));
+  const to = toRaw ? Math.max(from, Math.min(parseInt(toRaw), total)) : total;
+  const wordsToDrill = currentWords.slice(from - 1, to);
+
+  if (wordsToDrill.length === 0) {
+    toast('⚠️ النطاق فارغ');
+    return;
+  }
+
+  const s = getDrillSettings();
+
+  isDrilling = true;
+  drillCancelled = false;
+  const btn = document.getElementById('drillBtn');
+  const badge = document.getElementById('drillBadge');
+  if (btn) {
+    btn.textContent = '⏹️ إيقاف التدريب';
+    btn.classList.add('active');
+  }
+  if (badge) badge.textContent = '⚡ يعمل...';
+
+  toast(`⚡ تدريب: ${wordsToDrill.length} كلمة × ${s.repeats} تكرار (${s.fast}x → ${s.slow}x)`);
+
+  for (let wIdx = 0; wIdx < wordsToDrill.length; wIdx++) {
+    if (drillCancelled) break;
+    const w = wordsToDrill[wIdx];
+    const text = w.article ? w.article + ' ' + w.german : w.german;
+
+    const originalIdx = currentWords.indexOf(w);
+    highlightCurrentWord(originalIdx);
+
+    for (let r = 0; r < s.repeats; r++) {
+      if (drillCancelled) break;
+
+      const progress = s.repeats > 1 ? r / (s.repeats - 1) : 0;
+      // السرعة: من fast → slow
+      const currentRate = s.fast - (s.fast - s.slow) * progress;
+
+      await speakWithRate(text, 'de-DE', currentRate);
+
+      // التوقف: من pauseStart → pauseEnd
+      const pauseMs = s.pauseStart + (s.pauseEnd - s.pauseStart) * progress;
+      await new Promise(res => setTimeout(res, pauseMs));
+
+      if (badge) badge.textContent = `⚡ ${w.german} — ${r+1}/${s.repeats} — ${currentRate.toFixed(2)}x`;
+    }
+
+    if (!drillCancelled) {
+      await new Promise(res => setTimeout(res, 800));
+    }
+  }
+
+  const wasCancelled = drillCancelled;
+  isDrilling = false;
+  drillCancelled = false;
+  clearHighlight();
+  if (btn) {
+    btn.textContent = '⚡ تدريب سريع';
+    btn.classList.remove('active');
+  }
+  if (badge) badge.textContent = 'جاهز';
+  if (!wasCancelled) {
+    toast('✅ انتهى التدريب السريع');
+  }
+}
+
+function stopDrill() {
+  drillCancelled = true;
+  isDrilling = false;
+  speechSynthesis.cancel();
+  const btn = document.getElementById('drillBtn');
+  const badge = document.getElementById('drillBadge');
+  if (btn) {
+    btn.textContent = '⚡ تدريب سريع';
+    btn.classList.remove('active');
+  }
+  if (badge) badge.textContent = 'جاهز';
+  clearHighlight();
+  toast('⏹️ تم إيقاف التدريب');
+}
+
+function speakWithRate(text, lang, rate) {
+  return new Promise(resolve => {
+    if (!window.speechSynthesis) { resolve(false); return; }
+    const t = String(text || '').trim();
+    if (!t) { resolve(false); return; }
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = lang;
+    u.rate = Math.max(0.1, Math.min(3, rate));
+    const voices = speechSynthesis.getVoices();
+    const prefix = lang.split('-')[0].toLowerCase();
+    const v = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(prefix));
+    if (v) u.voice = v;
+    let done = false;
+    const finish = () => { if (done) return; done = true; resolve(true); };
+    u.onend = finish;
+    u.onerror = finish;
+    setTimeout(finish, 8000);
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  });
+}
+
+function highlightCurrentWord(idx) {
+  document.querySelectorAll('.col-item.drilling').forEach(el => {
+    el.classList.remove('drilling');
+  });
+  const target = document.querySelector(`.col-item[data-i="${idx}"]`);
+  if (target) {
+    target.classList.add('drilling');
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+function clearHighlight() {
+  document.querySelectorAll('.col-item.drilling').forEach(el => {
+    el.classList.remove('drilling');
+  });
+}
+
+/* ============================================================
+   التهيئة
+   ============================================================ */
+let autoSaveTimer = null;
+document.getElementById('textInput').addEventListener('input', () => {
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(() => {
+    if (currentProjectId && autoSaveEnabled) autoSaveCurrentProject();
+  }, 1000);
+});
+
+window.addEventListener('beforeunload', () => {
+  if (autoSaveEnabled) autoSaveCurrentProject();
+});
+
+document.addEventListener('DOMContentLoaded', async () => {
+  await openDB();
+  storageMode = await checkStorage();
+
+  const input = document.getElementById('projectNameInput');
+  if (input) {
+    input.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') confirmSaveProject();
+    });
+  }
+
+  await loadProjectsIndex();
+  renderProjectsList();
+
+  const lastProjectId = await loadCurrentProjectId();
+  if (lastProjectId && projectsIndex.find(p => p.id === lastProjectId)) {
+    await openProject(lastProjectId);
+  } else {
+    updateSaveInfo();
+  }
+
+  updateQuickNavCounts();
+  updateDrillHints();
+
+  // إخفاء زر وصندوق التدريب مبدئياً (النظام الافتراضي عمودين)
+  const drillBtn = document.getElementById('drillBtn');
+  const drillBox = document.getElementById('drillBox');
+  if (drillBtn) drillBtn.style.display = 'none';
+  if (drillBox) drillBox.style.display = 'none';
+
+  console.log('✅ التطبيق جاهز — وضع التخزين:', storageMode);
+});
+</script>
+<script>
+/* when the app has no Arabic/German/English voice (common in HTML-to-APK converters), read with Google online */
+(() => {
+  let audio=null, stopCur=null;
+  const native=window.speechSynthesis;
+  const halt=()=>{ if (audio){ audio.pause(); audio=null; } if (stopCur){ const f=stopCur; stopCur=null; f(); } };
+  if (native){ const c=native.cancel.bind(native); try{ native.cancel=()=>{ halt(); c(); }; }catch(e){} }
+  else window.speechSynthesis={ cancel:halt, getVoices:()=>[], speak(){}, pause(){}, resume(){} };
+  const missing=lang=>{ if (!native) return true; const v=native.getVoices(); return v.length>0 && !v.some(x=>(x.lang||'').toLowerCase().startsWith(lang)); };
+  let warned=false;
+  const online=(text,lang,rate)=>new Promise(res=>{
+    speechSynthesis.cancel();
+    const t=String(text||'').trim(); if (!t) return res(false);
+    const a=audio=new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl='+lang+'&q='+encodeURIComponent(t.slice(0,190)));
+    a.playbackRate=Math.max(0.5,Math.min(2,rate));
+    let done=false; const end=ok=>{ if (done) return; done=true; if (stopCur===cancel) stopCur=null; res(ok); };
+    const cancel=()=>end(false); stopCur=cancel;
+    const fail=()=>{ if (!done && !warned){ warned=true; window.toast && toast('\u0627\u0644\u0635\u0648\u062a \u0645\u062d\u062a\u0627\u062c \u0646\u062a \u0641\u064a \u0627\u0644\u0646\u0633\u062e\u0629 \u062f\u064a'); } setTimeout(()=>end(false),600); };
+    a.onended=()=>end(true); a.onerror=fail; a.play().catch(fail); setTimeout(()=>end(false),15000);
+  });
+  const s0=window.speak, r0=window.speakWithRate;
+  window.speak=(text,lang)=>{ const l=lang.slice(0,2); return missing(l) ? online(text,l,l==='ar'?0.9:0.95) : s0(text,lang); };
+  window.speakWithRate=(text,lang,rate)=>{ const l=lang.slice(0,2); return missing(l) ? online(text,l,rate) : r0(text,lang,rate); };
+})();
+</script>
+</body>
+</html>

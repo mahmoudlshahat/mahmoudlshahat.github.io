@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>استوديو الألماني</title>
+<meta name="theme-color" content="#101a33">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#101a33;--card:#1b2848;--ink:#f2f4fa;--muted:#a6b1cc;--line:#2d3c66}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
+#home{flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:18px;padding:28px 16px}
+#home .in{margin-block:auto;display:flex;flex-direction:column;align-items:center;gap:18px;width:min(900px,100%)}
+#home img{width:92px;height:92px;border-radius:22px}
+h1{margin:0;font-size:1.7rem}p{margin:0;color:var(--muted);text-align:center}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;width:100%}
+@media (max-width:700px){.cards{grid-template-columns:minmax(0,1fr)}}
+.card{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);border-top:5px solid var(--c);text-align:center}
+.card:hover{border-color:var(--c)}.card .e{font-size:2.6rem;line-height:1}.card b{font-size:1.25rem}.card small{color:var(--muted);line-height:1.6}
+#state{font-size:.82rem}
+#bar{display:flex;gap:6px;padding:5px 8px;border-bottom:1px solid var(--line)}
+#bar button{flex:1;min-width:0;padding:6px 4px;border-radius:9px;border:1px solid var(--line);background:transparent;font-size:.88rem;white-space:nowrap;overflow:hidden}
+#bar button.on{background:#ffd54a;border-color:#ffd54a;color:#14120a;font-weight:700}
+#stage{flex:1;position:relative;min-height:0}
+#stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;visibility:hidden}
+#stage iframe.on{visibility:visible}
+</style></head><body>
+<main id="home"><div class="in">
+  <img src="icon-192.png" alt="">
+  <h1>استوديو الألماني</h1><p>اختار هتذاكر إيه النهارده</p>
+  <div class="cards">
+    <button type="button" class="card" data-app="shadow" style="--c:#ffd54a"><span class="e">🎬</span><b>شادوينج</b><small>أفلام وترجمة، تكرار وترديد، وبنك كلمات</small></button>
+    <button type="button" class="card" data-app="buch" style="--c:#6f9bff"><span class="e">📖</span><b>الكتاب</b><small>كتاب ألماني تفاعلي</small></button>
+    <button type="button" class="card" data-app="talk" style="--c:#6fd39a"><span class="e">💬</span><b>المحادثة</b><small>كلمات ومحادثات وتدريب نطق</small></button>
+  </div>
+  <p id="state" role="status"></p>
+</div></main>
+<nav id="bar" hidden><button type="button" data-app="">🏠 الرئيسية</button><button type="button" data-app="shadow">🎬 شادوينج</button><button type="button" data-app="buch">📖 الكتاب</button><button type="button" data-app="talk">💬 المحادثة</button></nav>
+<div id="stage" hidden></div>
+
+<script>
+window.__shell = true;
+(() => {
+const $ = id => document.getElementById(id), frames = {};
+let cur = '';
+function source(name){
+  const el = $('src-'+name); if (!el) return name+'.html';
+  const bin = atob(el.textContent.trim()), u = new Uint8Array(bin.length);
+  for (let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(u);
+}
+/* stop sound in the app we are leaving, using its own stop buttons; the app stays open */
+function quiet(name){
+  const f = frames[name]; if (!f) return;
+  try{
+    const w = f.contentWindow, d = w.document, q = s => d.querySelector(s);
+    if (name==='shadow'){ const b=q('#bPlay'); if (b && b.classList.contains('stop')) b.click(); }
+    if (name==='buch'){ const b=q('#readBtn'); if (b && b.textContent.trim().startsWith('⏹')) b.click(); }
+    if (name==='talk'){
+      const a=q('button[onclick="speakAll()"]'); if (a && a.textContent.includes('⏹')) a.click();
+      const r=q('#drillBtn'); if (r && r.classList.contains('active')) w.stopDrill();
+    }
+    d.querySelectorAll('video,audio').forEach(m => m.pause());
+    w.speechSynthesis && w.speechSynthesis.cancel();
+  }catch(e){}
+}
+function show(name){
+  if (!['shadow','buch','talk'].includes(name)) name='';
+  if (cur && cur!==name) quiet(cur);
+  cur = name;
+  $('home').hidden = !!name; $('bar').hidden = $('stage').hidden = !name;
+  if (name && !frames[name]){
+    const f = frames[name] = document.createElement('iframe');
+    f.title = name; f.allow = 'autoplay; fullscreen; clipboard-read; clipboard-write';
+    if ($('src-'+name)) f.srcdoc = source(name); else f.src = source(name);   /* srcdoc keeps saving available when opened as a file */
+    $('stage').appendChild(f);
+  }
+  for (const k in frames) frames[k].classList.toggle('on', k===name);
+  for (const b of $('bar').querySelectorAll('button')) b.classList.toggle('on', b.dataset.app===name && !!name);
+  if (name) frames[name].focus();
+}
+/* the phone's back button returns to the home screen */
+function go(name){
+  if (name===cur) return;
+  if (!name){ if (history.state && history.state.app) history.back(); else show(''); return; }
+  history[cur ? 'replaceState' : 'pushState']({app:name}, '');
+  show(name);
+}
+addEventListener('popstate', e => show(e.state && e.state.app || ''));
+document.addEventListener('click', e => { const b=e.target.closest('[data-app]'); if (b) go(b.dataset.app); });
+if (history.state && history.state.app) show(history.state.app);
+try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  $('state').textContent = 'بيجهّز النسخة الأوفلاين…';
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)
+    .then(() => $('state').textContent = 'جاهز يفتح من غير نت ✓').catch(() => $('state').textContent = '');
+}
+})();
+</script>
+</body></html>
