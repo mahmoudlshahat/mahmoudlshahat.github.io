@@ -581,6 +581,25 @@
     .conv-table .td-q { background: #eff6ff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     .q-num { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   }
+
+  /* conversations in 2 or 3 small cells, like a Word table */
+  .conv-table.cols2 thead, .conv-table.cols3 thead { display: none; }
+  .conv-table.cols2, .conv-table.cols3 { display: block; border: 0; }
+  .conv-table.cols2 tbody, .conv-table.cols3 tbody { display: grid; gap: 0; border: 1px solid #b45309; }
+  .conv-table.cols2 tbody { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .conv-table.cols3 tbody { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .conv-table.cols2 tr, .conv-table.cols3 tr { display: block; border: 1px solid #fcd34d; min-width: 0; padding: 3px 4px; background: #fff; }
+  .conv-table.cols2 tbody tr:nth-child(even), .conv-table.cols3 tbody tr:nth-child(even) { background: #fffbeb; }
+  .conv-table.cols2 td, .conv-table.cols3 td { display: block; width: auto; padding: 1px 0; border: 0; min-width: 0; overflow-wrap: anywhere; }
+  .conv-table.cols2 .td-a, .conv-table.cols3 .td-a { border-top: 1px dotted #fcd34d; margin-top: 2px; padding-top: 2px; }
+  .conv-table.cols2 .q-row, .conv-table.cols3 .q-row { gap: 3px; margin: 0; }
+  .conv-table.cols2 .q-num, .conv-table.cols3 .q-num { width: 16px; height: 16px; min-width: 16px; font-size: .62em; }
+  .conv-table.cols2 .q-pron, .conv-table.cols3 .q-pron { display: none; }
+  .conv-table.cols2 .q-en, .conv-table.cols3 .q-en, .conv-table.cols2 .q-de, .conv-table.cols3 .q-de,
+  .conv-table.cols2 .a-de-line, .conv-table.cols3 .a-de-line, .conv-table.cols2 .a-en-line, .conv-table.cols3 .a-en-line { font-size: .8em; line-height: 1.3; margin: 0; }
+  .conv-table.cols3 .q-en, .conv-table.cols3 .q-de, .conv-table.cols3 .a-de-line, .conv-table.cols3 .a-en-line { font-size: .7em; }
+  .conv-table.cols2 .conv-speak, .conv-table.cols3 .conv-speak, .conv-table.cols2 .conv-speak-all, .conv-table.cols3 .conv-speak-all { padding: 1px 4px; font-size: .62em; min-height: 0; border-radius: 4px; }
+  .conv-table.cols2 .q-speak-row, .conv-table.cols3 .q-speak-row, .conv-table.cols2 .a-btns, .conv-table.cols3 .a-btns { gap: 2px; margin: 1px 0 0; flex-wrap: wrap; }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 </head>
@@ -595,6 +614,7 @@
     <button class="mode-btn active" id="modeBtnTwo" onclick="setViewMode('two-col')">📋 عمودين</button>
     <button class="mode-btn" id="modeBtnThree" onclick="setViewMode('three-col')">🎨 3 أعمدة</button>
     <button class="mode-btn mode-conv" id="modeBtnConv" onclick="setViewMode('conversation')">💬 محادثات</button>
+    <button class="mode-btn mode-conv" id="convColsBtn" type="button" hidden>▤ الأعمدة: 1</button>
   </div>
 
   <div class="projects-panel">
@@ -2618,6 +2638,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   console.log('✅ التطبيق جاهز — وضع التخزين:', storageMode);
 });
+</script>
+<script>
+(() => {
+  const b = document.getElementById('convColsBtn'); let n = 1;
+  try { n = +localStorage.getItem('talk.convCols') || 1; } catch (e) {}
+  const apply = () => { b.textContent = '▤ الأعمدة: ' + n; const t = document.querySelector('.conv-table'); if (t) { t.classList.toggle('cols2', n===2); t.classList.toggle('cols3', n===3); } };
+  b.onclick = () => { n = n % 3 + 1; try { localStorage.setItem('talk.convCols', n); } catch (e) {} apply(); };
+  const orig = window.renderTable; window.renderTable = function () { const r = orig.apply(this, arguments); apply(); return r; };
+  const ov = window.setViewMode; window.setViewMode = function (m) { const r = ov.apply(this, arguments); b.hidden = (m !== 'conversation'); apply(); return r; };
+  apply();
+})();
 </script>
 <script>
 /* when the app has no Arabic/German/English voice (common in HTML-to-APK converters), read with Google online */

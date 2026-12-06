@@ -199,10 +199,25 @@ input[type=range]{width:90px;accent-color:var(--accent)}
   input[type=range]{width:70px}
 }
 .bmore{padding:10px;text-align:center;color:var(--muted);font-size:12px;direction:rtl}
+
+#jump{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:4px;padding:5px 7px;border-radius:99px;background:var(--bar);border:1px solid var(--line);box-shadow:0 4px 18px rgba(0,0,0,.28);direction:ltr}
+#jump[hidden]{display:none}
+#jump button{min-width:40px;min-height:40px;border-radius:99px;border:1px solid var(--line);background:transparent;color:inherit;font-size:1.05rem;cursor:pointer;padding:0 6px}
+#jump button:active{background:var(--accent);color:#14120a}
+#jump input{width:58px;min-height:40px;text-align:center;border:1px solid var(--line);background:transparent;color:inherit;border-radius:10px;font-size:1rem}
+#jump .tot{font-size:.78rem;opacity:.75;white-space:nowrap}
 </style>
 </head>
 <body>
 
+<div id="jump" hidden role="toolbar" aria-label="تنقل سريع في الكتاب">
+  <button type="button" id="jTop" aria-label="أول الكتاب" title="أول الكتاب">⏫</button>
+  <button type="button" id="jMid" aria-label="نص الكتاب" title="نص الكتاب">⏺</button>
+  <button type="button" id="jEnd" aria-label="آخر الكتاب" title="آخر الكتاب">⏬</button>
+  <input id="jNo" type="number" min="1" inputmode="numeric" aria-label="رقم الصفحة" placeholder="صفحة">
+  <span class="tot" id="jTot"></span>
+  <button type="button" id="jGo" aria-label="اذهب للصفحة">➜</button>
+</div>
 <div id="bar" role="toolbar" aria-label="أدوات الكتاب">
   <span class="title">كتاب ألماني تفاعلي</span>
   <div class="grp">
@@ -1956,6 +1971,19 @@ $('#prGo').onclick = async () => {
 
 pagesEl.classList.toggle('selmode', S.mode==='select');
 renderLib();
+
+/* quick jump bar: first / middle / last page and a page-number box */
+(() => {
+  const j=$('#jump'), no=$('#jNo');
+  const go = n => { n=Math.max(1,Math.min(pages.length,Math.round(+n)||1)); const p=pages[n-1]; if(!p) return;
+    if (n===1) scrollTo({top:0}); else scrollTo({top:p.el.offsetTop-70}); no.value=''; no.blur(); };
+  $('#jTop').onclick = () => go(1);
+  $('#jMid').onclick = () => go(Math.ceil(pages.length/2));
+  $('#jEnd').onclick = () => { if (!pages.length) return; scrollTo({top:document.documentElement.scrollHeight}); no.blur(); };
+  $('#jGo').onclick = () => go(no.value);
+  no.addEventListener('keydown', e => { if (e.key==='Enter'){ e.preventDefault(); go(no.value); } });
+  setInterval(() => { const on = pages.length>0 && !$('#navGrp').hidden; j.hidden=!on; if (on){ no.max=pages.length; $('#jTot').textContent=currentPage+' / '+pages.length; } }, 400);
+})();
 </script>
 </body>
 </html>
