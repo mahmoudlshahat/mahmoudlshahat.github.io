@@ -543,7 +543,7 @@ async function computeScan(){
       if (doc!==pdf) return null;
       await bulkYield();
       const pg = await doc.getPage(i); const c = await pg.getTextContent();
-      if (c.items.some(it=>it.str && it.str.trim())) c.items.forEach(it => (it.str||'').split(/\s+/).forEach(t => addBookWord(set, t, caps)));
+      if (c.items.reduce((n,it)=>n+((it.str||'').replace(/\s+/g,'').length),0) >= 40) c.items.forEach(it => (it.str||'').split(/\s+/).forEach(t => addBookWord(set, t, caps)));
       else need.push(i);
       if (pages[i-1] && !pages[i-1].rendered && !pages[i-1].rendering) { try{ pg.cleanup(); }catch(e){} }
       if (LOW && i%5===0) await sleep(40);
@@ -1018,7 +1018,7 @@ async function drawPage(p, free){
     p.el.appendChild(canvas); p._stage = 'text';
     renderedOrder = renderedOrder.filter(x=>x!==p); renderedOrder.push(p); evict(p);
     if (!p.content) p.content = await p.proxy.getTextContent();
-    const hasText = p.content.items.some(it => it.str && it.str.trim());
+    const hasText = p.content.items.reduce((n,it)=>n+((it.str||'').replace(/\s+/g,'').length),0) >= 40;   // a page number or watermark alone does not make a page 'text'
     const layer = document.createElement('div'); layer.className='tl';
     p.el.appendChild(layer);
     if (hasText) buildTextLayer(p, vp, layer);
@@ -1118,7 +1118,7 @@ async function acquireOcr(interactive){
   return wr;
 }
 function releaseOcr(wr){ wr.page = null; const nx = ocrWait.shift(); if (nx) nx(wr); else ocrIdle.push(wr); }
-async function ocrLoad(id, n){ try{ const r = await dbDo('ocr','readonly', st=>st.get(id+'#'+n)); return r ? r.words : null; }catch(e){ return null; } }
+async function ocrLoad(id, n){ try{ const r = await dbDo('ocr','readonly', st=>st.get(id+'#'+n)); return r && r.words && r.words.length ? r.words : null; }catch(e){ return null; } }
 function getOcrWords(p, interactive){
   if (p.ocr) return Promise.resolve(p.ocr);
   if (!interactive) p._bulk = true;
