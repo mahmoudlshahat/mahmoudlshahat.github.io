@@ -946,11 +946,28 @@ function unrender(p){
 }
 const topWin = (() => { try { return window.top.document ? window.top : window; } catch(e){ return window; } })();
 const pinch = () => Math.max(1, Math.min(2.5, (topWin.visualViewport && topWin.visualViewport.scale) || 1));
-let pinchT = 0;
-if (topWin.visualViewport) topWin.visualViewport.addEventListener('resize', () => { clearTimeout(pinchT); pinchT = setTimeout(() => {
-  const z = pinch();
-  for (const p of [...renderedOrder]) if (p.rendered && Math.abs((p._pz||1)-z) > 0.3) { if (near(p, 0)) { if (reading) continue; unrender(p); renderPage(p); } else unrender(p); }
-}, 450); });
+function ratioFor(vp, pz){
+  const d = Math.min(window.devicePixelRatio||1, LOW ? 3 : 2.5) * pz;
+  return Math.min(d, Math.sqrt((LOW ? (pz>1 ? 8000000 : 5000000) : 14000000)/(vp.width*vp.height)));   // cap the pixels of one page
+}
+let sharpening = false;
+async function sharpen(){
+  if (sharpening || drawing || document.hidden || Date.now()-lastScrollT < 300) return;
+  const pz = pinch();
+  const p = renderedOrder.find(x => near(x, 0) && x.el.querySelector('canvas') && Math.abs((x._pz||1)-pz) > 0.2);
+  if (!p) return;
+  sharpening = true;
+  try {
+    const gen = p._gen, myZoom = zoom, old = p.el.querySelector('canvas'), vp = p.proxy.getViewport({ scale: zoom }), d = ratioFor(vp, pz);
+    const c = document.createElement('canvas'); c.width = Math.floor(vp.width*d); c.height = Math.floor(vp.height*d);
+    c.style.width = vp.width+'px'; c.style.height = vp.height+'px';
+    await p.proxy.render({ canvasContext: c.getContext('2d'), canvas: c, viewport: vp, transform: [d,0,0,d,0,0] }).promise;
+    if (p._gen!==gen || myZoom!==zoom || !old.isConnected) { c.width = c.height = 0; return; }
+    old.replaceWith(c); old.width = old.height = 0; p._pz = pz;
+  } catch(e){ console.warn('sharpen', e); }
+  finally { sharpening = false; }
+}
+setInterval(sharpen, 500);
 let lastScrollT = 0, drawing = 0, pumpT = 0; const queue = new Set();
 function near(p, k){ const r=p.el.getBoundingClientRect(); return r.bottom > -innerHeight*k && r.top < innerHeight*(1+k); }
 function pageAt(y){ let lo=0, hi=pages.length-1; while (lo<hi){ const m=(lo+hi+1)>>1; if (pages[m].el.offsetTop<=y) lo=m; else hi=m-1; } return lo+1; }
@@ -988,8 +1005,7 @@ async function drawPage(p, free){
     const vp = p.proxy.getViewport({ scale: zoom });
     p.el.style.width = Math.round(vp.width)+'px'; p.el.style.height = Math.round(vp.height)+'px';
     const pz = pinch(); p._pz = pz;
-    let dpr = Math.min(window.devicePixelRatio||1, 3) * pz;
-    dpr = Math.min(dpr, Math.sqrt((LOW ? (pz>1 ? 8000000 : 5000000) : 12000000)/(vp.width*vp.height)));   // cap the pixels of one page
+    const dpr = ratioFor(vp, pz);
     const canvas = document.createElement('canvas');
     canvas.width = Math.floor(vp.width*dpr); canvas.height = Math.floor(vp.height*dpr);
     canvas.style.width = vp.width+'px'; canvas.style.height = vp.height+'px';
