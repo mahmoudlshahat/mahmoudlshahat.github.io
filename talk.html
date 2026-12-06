@@ -540,11 +540,15 @@
   @keyframes spin { to { transform: rotate(360deg); } }
 
   @media (max-width: 700px) {
-    .three-col-grid { grid-template-columns: 1fr; }
+    .three-col-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }   /* stays 3 columns on phones */
+    .col-box { padding: 4px; min-width: 0; }
+    .col-box-header { font-size: .76em; padding: 4px 2px; }
+    .col-item { padding: 5px 3px; font-size: .8em; overflow-wrap: anywhere; min-width: 0; }
+    .col-item .w-plural, .col-item .w-tr { font-size: .85em; }
     .results-table { font-size: 0.82em; }
     .results-table td { padding: 6px 4px; }
     .col-trans .ar-line { font-size: 1.2em; }
-    .col-item .w-ar { font-size: 1.15em; }
+    .col-item .w-ar { font-size: 1em; }
     .mode-btn { min-width: 80px; font-size: 0.78em; padding: 8px 6px; }
     .conv-table { font-size: 0.78em; }
     .conv-table thead th:first-child { width: 45%; }
