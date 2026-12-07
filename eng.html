@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>إنجليزي عامية</title>
+<style>
+:root{--bg:#0f1b2d;--card:#18273f;--card2:#1f3150;--ink:#f1f4fa;--mut:#9fb0cc;--line:#2c4166;--acc:#ff8a3d;--ok:#4fd18b;--bad:#ff6b7a;--blue:#6fa8ff}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.5}
+body{padding:0 0 80px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 10px}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-size:.8rem;color:var(--mut)}
+.stats b{color:var(--ink)}
+nav{display:flex;gap:5px;margin-top:6px}
+nav button{flex:1;min-width:0;padding:8px 2px;border-radius:10px;border:1px solid var(--line);background:transparent;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav button.on{background:var(--acc);border-color:var(--acc);color:#1b0e02;font-weight:700}
+main{padding:12px;max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card2);min-height:40px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#1b0e02;font-weight:700}
+.btn.sm{padding:4px 10px;min-height:32px;font-size:.82rem}
+.chip{padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:transparent;font-size:.82rem}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#06142b;font-weight:700}
+input[type=text],input[type=search],select,textarea{width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.grow{flex:1 1 160px;width:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;border-inline-start:5px solid var(--c,var(--blue))}
+.en{direction:ltr;text-align:left;font-size:1.2rem;font-weight:700}
+.ex{direction:ltr;text-align:left;color:var(--mut);font-style:italic;font-size:.92rem}
+.ar{font-size:1.05rem}
+.tag{font-size:.72rem;color:var(--mut)}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.ib{border:1px solid var(--line);background:var(--card2);border-radius:8px;padding:4px 9px;min-height:34px}
+.note{color:var(--mut);font-size:.85rem;margin:0}
+.empty{padding:26px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:14px}
+.big{min-height:230px;align-items:center;justify-content:center;text-align:center;gap:10px;cursor:pointer}
+.big .ar{font-size:1.5rem}.big .en{text-align:center;font-size:1.5rem}
+.grades{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grades button{padding:12px 4px;border-radius:12px;border:0;font-weight:700;min-height:52px}
+.g0{background:var(--bad);color:#2a0007}.g1{background:var(--blue);color:#06142b}.g2{background:var(--ok);color:#03210f}
+.opts{display:grid;gap:8px}
+.opts button{padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);text-align:center}
+.opts button.right{background:var(--ok);color:#03210f;border-color:var(--ok)}.opts button.wrong{background:var(--bad);color:#2a0007;border-color:var(--bad)}
+.bub{max-width:88%;padding:9px 12px;border-radius:14px;background:var(--card2);cursor:pointer;direction:ltr;text-align:left}
+.bub.b{align-self:flex-end;background:#27406b}.bub.playing{outline:3px solid #ffd54a}
+.bub small{display:block;color:var(--mut);direction:rtl;text-align:right;margin-top:2px}
+.chat{display:flex;flex-direction:column;gap:6px}
+.prog{height:6px;background:var(--card2);border-radius:4px;overflow:hidden}.prog i{display:block;height:100%;background:var(--ok)}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:.85rem;color:var(--mut)}
+#toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#fff;color:#111;padding:9px 16px;border-radius:99px;z-index:20;font-size:.9rem;max-width:90vw}
+</style></head><body>
+<header><div class="stats" id="stats" role="status"></div>
+<nav id="nav"><button data-t="today">📅 النهارده</button><button data-t="lib">📚 العبارات</button><button data-t="rev">🔁 مراجعة</button><button data-t="dlg">💬 محادثات</button><button data-t="mine">➕ عباراتي</button></nav></header>
+<main id="m"></main><div id="toast" hidden role="status"></div>
+<script>
+const RAW=`What's up?|إيه الأخبار؟ / عامل إيه؟ (تحية بين الأصحاب)|Hey Sam! What's up? Not much, just chilling.|d|B1
+How's it going?|أحوالك إيه؟|How's it going? Pretty good, thanks. And you?|d|B1
+Long time no see|من زمان ماشفتكش|Hey, long time no see! Where have you been?|d|B1
+No worries|ولا يهمك / مفيش مشكلة|Sorry I'm late! No worries, we just started.|d|B1
+Take your time|خد وقتك|There's no rush. Take your time.|d|B1
+I'm swamped|أنا غرقان في الشغل|I can't make it tonight, I'm swamped with work.|d|B2
+I'm beat|أنا مرهق جدًا|I'm beat. I think I'll go to bed early.|d|B2
+I'm starving|هموت من الجوع|Let's eat now, I'm starving!|d|B1
+It's a piece of cake|سهلة جدًا (زي شرب الماء)|The exam was a piece of cake.|i|B1
+Let's call it a day|كفاية كده النهارده، نخلّص|We've done enough. Let's call it a day.|d|B2
+Hang on a second|استنى ثانية|Hang on a second, I'll just grab my keys.|d|B1
+I'll get back to you|هرجعلك بالرد|I need to check my schedule. I'll get back to you.|d|B2
+Count me in|احسبني معاكم، أنا موافق أشارك|You're going hiking? Count me in!|d|B2
+Count me out|استبعدني، مش هشارك|It sounds too expensive. Count me out.|d|B2
+It's up to you|الأمر لك / زي ما تحب|Pizza or sushi? It's up to you.|d|B1
+I couldn't care less|مش فارق معايا خالص|Who wins? I couldn't care less.|d|C1
+You've got to be kidding|أنت بتهزر!|A hundred dollars for that? You've got to be kidding!|d|B2
+No way!|مستحيل! / مش معقول!|You got the job? No way!|d|B1
+Fair enough|معاك حق / مقبول|You want to leave early? Fair enough.|d|B2
+That makes sense|ده منطقي|You were tired, so that makes sense.|d|B1
+I'm on the fence|محتار ومش قادر أحسم|I'm on the fence about moving abroad.|d|C1
+To be honest|بصراحة|To be honest, I didn't enjoy the film.|w|B1
+If you ask me|لو سألتني|If you ask me, he's making a mistake.|w|B2
+As far as I'm concerned|بالنسبة لي|As far as I'm concerned, the plan is fine.|w|B2
+The thing is,|المشكلة إن...|I'd love to come. The thing is, I have no car.|d|B2
+To make a long story short|باختصار|To make a long story short, we missed the flight.|d|B2
+By the way|على فكرة|By the way, did you call your mum?|d|B1
+Speaking of which|وبالمناسبة / بالحديث عن كده|Speaking of which, have you seen his new car?|d|C1
+Anyway|على كل حال / المهم|Anyway, back to what I was saying.|d|B1
+You know what I mean?|فاهمني؟|It's hard to explain, you know what I mean?|d|B1
+Sort of|نوعًا ما|Are you nervous? Sort of.|d|B1
+More or less|تقريبًا / إلى حد كبير|The project is more or less finished.|d|B2
+I'm fed up with|زهقت من|I'm fed up with this noise.|d|B2
+I can't stand|مش بطيق|I can't stand waiting in queues.|d|B1
+It drives me crazy|بيجنني|The noise drives me crazy.|d|B2
+I'm looking forward to|متشوق ل|I'm looking forward to the weekend.|d|B1
+I'm really into|أنا بحب ومهتم جدًا بـ|I'm really into photography these days.|d|B2
+I'm not a big fan of|مش من محبّي...|I'm not a big fan of spicy food.|d|B1
+It's not my cup of tea|مش النوع اللي بحبه|Horror films aren't my cup of tea.|i|B2
+It's out of the question|غير وارد / مستحيل|Cancelling the trip is out of the question.|d|C1
+It's a deal|اتفقنا|You pay for lunch, I'll pay for coffee. It's a deal!|d|B1
+Say no more|فهمت، مش محتاج تكمّل|You need a ride? Say no more, I'm on my way.|d|C1
+Cut me some slack|سامحني شوية / خفف عليّ|It's my first day, cut me some slack!|d|C1
+Give me a break|كفاية بقى / ريّحني|Another meeting? Give me a break!|d|B2
+You're pulling my leg|أنت بتضحك عليّ|Free tickets? You're pulling my leg!|i|C1
+Keep me posted|خلّيني على إطلاع|Let me know what the doctor says. Keep me posted.|d|B2
+Heads up|تنبيه مسبق|Just a heads up, the meeting starts early.|d|B2
+I'm all ears|أنا سامعك بكل اهتمام|Tell me everything. I'm all ears.|i|B2
+Bear with me|استحملني لحظة|Bear with me while I find the file.|d|B2
+Let me sleep on it|خليني أفكر فيها للصبح|I'll decide tomorrow. Let me sleep on it.|d|B2
+It slipped my mind|نسيتها / فاتتني|Sorry, it completely slipped my mind.|d|B2
+It's on the tip of my tongue|على طرف لساني|His name is on the tip of my tongue.|i|B2
+I'm running late|أنا متأخر|I'm running late, start without me.|d|B1
+Do you mind if I...?|عندك مانع لو...؟|Do you mind if I open the window?|d|B1
+gonna (going to)|هـ... (هعمل) في الكلام السريع|I'm gonna call him later.|s|B1
+wanna (want to)|عايز أن... في الكلام السريع|I wanna go home.|s|B1
+gotta (have got to)|لازم... في الكلام السريع|I gotta go. See you!|s|B1
+kinda (kind of)|نوعًا ما|It's kinda cold in here.|s|B1
+dunno (I don't know)|معرفش|Dunno, ask Sam.|s|B1
+lemme (let me)|سيبني / خليني|Lemme check my phone.|s|B1
+cool|حلو / تمام / ماشي|Dinner at eight? Cool!|s|B1
+awesome|رائع جدًا|That concert was awesome!|s|B1
+dude|يا عم / يا صاحبي|Dude, you won't believe this.|s|B2
+mate|صاحبي (بريطاني)|Cheers, mate!|s|B2
+chill|اهدا / ريّح أعصابك|Chill, we have plenty of time.|s|B2
+hang out|يقضوا وقت مع بعض|We usually hang out on Fridays.|p|B1
+binge-watch|يتفرج على حلقات كتير ورا بعض|I binge-watched the whole season.|s|B2
+vibe|إحساس / جو المكان|This cafe has a great vibe.|s|B2
+lit|رهيب / نار (سلانج)|The party last night was lit!|s|C1
+legit|حقيقي ومضمون|Is this website legit?|s|C1
+salty|متضايق / زعلان (سلانج)|He's salty because he lost.|s|C1
+ghost someone|يختفي ويتجاهل حد فجأة|He ghosted me after our first date.|s|C1
+flex|يتفاخر / يستعرض|He's always flexing his new watch.|s|C1
+low-key|بشكل خفيف أو مكتوم|I'm low-key obsessed with this song.|s|C1
+no cap|بجد من غير كدب|That was the best pizza ever, no cap.|s|C1
+sus|مشبوه (من suspicious)|That email looks sus.|s|C1
+FOMO|الخوف إنك تفوّتك حاجة|I went out of FOMO, not because I wanted to.|s|C1
+TBH (to be honest)|بصراحة (في الكتابة)|TBH I forgot about it.|s|B2
+come across|يصادف / يقابل بالصدفة|I came across an old photo today.|p|B2
+figure out|يكتشف / يفهم|I can't figure out how this works.|p|B1
+put up with|يتحمل|I can't put up with the noise anymore.|p|B2
+run out of|ينفد منه|We've run out of milk.|p|B1
+get along with|يتفاهم مع|I get along with my coworkers.|p|B1
+look up to|يحترم ويتخذه قدوة|I look up to my older sister.|p|B2
+look down on|يستخف بـ / يحتقر|Don't look down on people who are different.|p|C1
+bring up|يطرح موضوعًا / يربّي|Don't bring up politics at dinner.|p|B2
+turn down|يرفض / يقلّل (الصوت)|She turned down the job offer.|p|B2
+take after|يشبه (أحد أفراد العائلة)|You take after your father.|p|B2
+give up|يستسلم / يتخلى عن|Don't give up. You're nearly there.|p|B1
+carry out|ينفذ|They carried out a survey.|p|B2
+come up with|يبتكر / تخطر له فكرة|She came up with a clever idea.|p|B2
+deal with|يتعامل مع|How do you deal with stress?|p|B1
+set up|ينشئ / يجهّز|We set up a new company last year.|p|B2
+break down|يتعطل / ينهار|My car broke down on the highway.|p|B1
+end up|ينتهي به الأمر إلى|We ended up staying at home.|p|B2
+catch up with|يلحق بـ / يتابع أخباره|Let's catch up over coffee.|p|B2
+fall behind|يتأخر عن الآخرين|I fell behind in my studies.|p|B2
+cut down on|يقلّل من|I'm trying to cut down on sugar.|p|B2
+sort out|يحل / ينظّم|Can you sort out this problem?|p|B2
+call off|يلغي|They called off the match because of rain.|p|B2
+put off|يؤجّل|Don't put off your homework.|p|B2
+pick up (a language)|يلتقط / يتعلّم بشكل عفوي|He picked up German in a few months.|p|B2
+get over|يتجاوز (مرض أو صدمة)|It took her a week to get over the flu.|p|B2
+back up|يدعم / ينسخ احتياطيًا|Please back up your files.|p|B2
+point out|يشير إلى / ينبّه إلى|She pointed out a mistake in my essay.|p|B2
+stand out|يبرز ويتميز|His essay stood out from the rest.|p|B2
+wear out|يرهق / يبلى|These shoes are worn out.|p|B2
+It's a double-edged sword|سلاح ذو حدين|Social media is a double-edged sword.|w|C1
+On the one hand... on the other hand|من ناحية... ومن ناحية أخرى|On the one hand it's cheap; on the other hand it's slow.|w|B2
+It goes without saying|غني عن القول|It goes without saying that health comes first.|w|C1
+Having said that,|ومع ذلك|It's expensive. Having said that, it's worth it.|w|C1
+From my perspective|من وجهة نظري|From my perspective, education is the key.|w|B2
+What I'm trying to say is|اللي أقصده هو|What I'm trying to say is we need more time.|w|B2
+To a certain extent|إلى حد ما|To a certain extent, I agree with you.|w|C1
+A significant number of|عدد كبير من|A significant number of students work part-time.|w|C1
+It is widely believed that|يُعتقد على نطاق واسع أن|It is widely believed that sleep improves memory.|w|C1
+Hit the nail on the head|أصاب كبد الحقيقة|You hit the nail on the head with that comment.|i|C1
+Once in a blue moon|نادرًا جدًا|We eat out once in a blue moon.|i|B2
+Under the weather|تعبان شوية|I'm feeling a bit under the weather.|i|B2
+Break the ice|يكسر الجليد بين ناس|He told a joke to break the ice.|i|B2
+Get out of hand|يخرج عن السيطرة|The party got out of hand.|i|C1
+Bite off more than you can chew|يتحمل أكتر من طاقته|I think I bit off more than I can chew.|i|C1
+The ball is in your court|الدور عليك / القرار عندك|I've made my offer. The ball is in your court.|i|C1
+Back to square one|رجعنا للصفر|The test failed, so it's back to square one.|i|C1
+A blessing in disguise|نعمة في ثوب نقمة|Losing that job was a blessing in disguise.|i|C1
+Cost an arm and a leg|غالي جدًا|That car cost an arm and a leg.|i|B2
+Spill the beans|يفشي السر|Who spilled the beans about the party?|i|B2
+Pull an all-nighter|يسهر الليل كله (للمذاكرة)|I pulled an all-nighter before the exam.|i|C1
+Learn the ropes|يتعلم أساسيات الشغل|It takes a month to learn the ropes.|i|C1
+Go the extra mile|يبذل جهدًا إضافيًا|She always goes the extra mile for customers.|i|C1
+Think outside the box|يفكر بشكل غير تقليدي|We need to think outside the box.|i|B2
+Keep an eye on|يراقب / ياخد باله من|Can you keep an eye on my bag?|d|B1
+Out of the blue|فجأة ومن غير مقدمات|She called me out of the blue.|i|B2
+In the long run|على المدى البعيد|In the long run, it will save money.|w|B2
+For the time being|حاليًا ومؤقتًا|For the time being, we'll stay here.|w|B2
+By and large|بشكل عام|By and large, the plan worked.|w|C1
+On top of that|علاوة على ذلك|It rained, and on top of that we got lost.|w|B2`;
+const CATS={d:['يومية','#6fa8ff'],s:['سلانج','#ff6b9a'],p:['أفعال عبارية','#4fd18b'],i:['اصطلاحات','#ffb84d'],w:['IELTS ربط ورأي','#b48cff']};
+const DIALOGS=[
+{t:'في الكافيه',l:'B1',x:[['A',"Hi! What can I get you?","أهلًا! تطلب إيه؟"],['B',"Can I have a large latte, please?","ممكن لاتيه كبير لو سمحت؟"],['A',"Sure. Anything else?","طبعًا. حاجة تانية؟"],['B',"No, that's all, thanks. How much is it?","لأ، كده تمام شكرًا. الحساب كام؟"],['A',"That's four fifty. Cash or card?","أربعة ونص. كاش ولا كارت؟"],['B',"Card, please. Keep the change!","كارت لو سمحت. الباقي ليك!"]]},
+{t:'لقاء صدفة مع صديق',l:'B1',x:[['A',"Hey, long time no see! How's it going?","من زمان! أحوالك إيه؟"],['B',"Pretty good. I've been swamped with work, though.","كويس. بس أنا غرقان في الشغل."],['A',"Same here. We should hang out sometime.","وأنا كمان. لازم نقعد مع بعض."],['B',"Definitely. Count me in for Friday.","أكيد. احسبني معاكم يوم الجمعة."],['A',"Cool. I'll text you the details.","تمام. هبعتلك التفاصيل."]]},
+{t:'في الشغل',l:'B2',x:[['A',"Do you have a minute? I need to run something by you.","عندك دقيقة؟ عايز أعرض عليك حاجة."],['B',"Sure. Bear with me, I'm just finishing an email.","طبعًا. استحملني لحظة، بخلّص إيميل."],['A',"The client wants to push the deadline back.","العميل عايز يأجّل الموعد النهائي."],['B',"That's a double-edged sword. We get more time, but costs go up.","ده سلاح ذو حدين. هناخد وقت أكتر بس التكلفة هتزيد."],['A',"Fair enough. Let me sleep on it and get back to you.","معاك حق. خليني أفكر وأرجعلك."]]},
+{t:'تأجيل خطة',l:'B2',x:[['A',"Are we still on for tonight?","لسه متفقين النهارده؟"],['B',"Honestly, I'm beat. Can we call it off?","بصراحة أنا مرهق. ممكن نلغيها؟"],['A',"No worries. Let's reschedule for next week.","ولا يهمك. نأجلها للأسبوع الجاي."],['B',"Thanks for understanding. I'll make it up to you.","شكرًا إنك متفهم. هعوّضك."]]},
+{t:'رأي في موضوع (IELTS Part 3)',l:'C1',x:[['A',"Do you think technology has improved education?","تفتكر التكنولوجيا حسّنت التعليم؟"],['B',"To a certain extent, yes. On the one hand, students can access information instantly.","إلى حد ما، أيوه. من ناحية الطلاب يوصلوا للمعلومات فورًا."],['B',"Having said that, it can be a double-edged sword, since it's easy to get distracted.","ومع ذلك هي سلاح ذو حدين لأن التشتت سهل."],['B',"In the long run, I believe the benefits outweigh the drawbacks.","على المدى البعيد أعتقد إن المزايا أكتر من العيوب."]]},
+{t:'مكالمة عن موعد',l:'B2',x:[['A',"Hello, I'm calling about my appointment.","ألو، بتصل بخصوص موعدي."],['B',"Sure. Could you hold on a second? I'll pull up your file.","طبعًا. ممكن تستنى ثانية؟ هفتح ملفك."],['A',"Of course, take your time.","أكيد، خد وقتك."],['B',"Thanks for waiting. We can fit you in on Tuesday.","شكرًا للانتظار. نقدر نحجزلك الثلاثاء."],['A',"Perfect. That works for me.","ممتاز. ده مناسب ليا."]]}];
+const BANK=RAW.trim().split('\n').map((l,i)=>{const f=l.split('|');return{id:'b'+i,en:f[0],ar:f[1],ex:f[2],cat:f[3],lvl:f[4]};});
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='eng.v1',DAYS=[0,1,3,7,14,30,60],DAY=864e5;
+let S={prog:{},custom:[],day:{d:'',ids:[]},set:{per:8,lvl:'B2'}};
+try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r)S=Object.assign(S,r)}catch(e){}
+let saveOk=true;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(saveOk){saveOk=false;toast('الحفظ مش شغّال في المتصفح ده')}}stats()}
+const all=()=>BANK.concat(S.custom);const byId=id=>all().find(x=>x.id===id);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const lvlOk=x=>S.set.lvl==='all'||({B1:['B1'],B2:['B1','B2'],C1:['B1','B2','C1']}[S.set.lvl]||[]).includes(x.lvl);
+const due=()=>Object.keys(S.prog).filter(id=>byId(id)&&S.prog[id].due<=Date.now());
+function toast(t,ms=2500){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms)}
+function stats(){const k=Object.keys(S.prog).filter(id=>byId(id));$('#stats').innerHTML=`<span>العبارات <b>${all().length}</b></span><span>في المراجعة <b>${k.length}</b></span><span>محفوظة <b>${k.filter(i=>S.prog[i].b>=4).length}</b></span><span>مستحقة الآن <b>${due().length}</b></span>`}
+/* speech: device voice if there is one, otherwise Google online */
+let au=null;
+function speak(text,rate=0.9){return new Promise(res=>{stopSpeak();const ss=window.speechSynthesis,vs=ss?ss.getVoices():[];const has=vs.some(v=>(v.lang||'').toLowerCase().startsWith('en'));
+ if(ss&&(has||!vs.length)&&window.SpeechSynthesisUtterance){const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=rate;const v=vs.find(v=>/en[-_]US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));if(v)u.voice=v;let d=false;const e=()=>{if(!d){d=true;res()}};u.onend=e;u.onerror=e;setTimeout(e,20000);ss.speak(u);return}
+ const a=au=new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q='+encodeURIComponent(text.slice(0,190)));a.playbackRate=rate;a.onended=()=>res();a.onerror=()=>{toast('محتاج نت أو صوت إنجليزي في الجهاز');res()};a.play().catch(()=>res())})}
+function stopSpeak(){try{speechSynthesis&&speechSynthesis.cancel()}catch(e){}if(au){au.pause();au=null}}
+if(window.speechSynthesis)speechSynthesis.getVoices();
+/* views */
+let tab='today',rv={mode:'flip',cur:null,show:false,opts:null,done:0},lib={q:'',cat:'',lvl:''},open=null,playing=0;
+const m=$('#m');
+function cardHtml(x,extra=''){const c=CATS[x.cat]||['',"#6fa8ff"];const p=S.prog[x.id];return `<article class="card" style="--c:${c[1]}" data-id="${x.id}"><div class="top"><div class="en" lang="en">${esc(x.en)}</div><button class="ib" data-a="say" aria-label="اسمع">🔊</button></div><div class="ar">${esc(x.ar)}</div>${x.ex?`<div class="ex" lang="en">${esc(x.ex)} <button class="ib" data-a="sayex" aria-label="اسمع المثال" style="min-height:26px;padding:0 6px">🔊</button></div>`:''}<div class="row"><span class="tag">${c[0]} · ${x.lvl}</span><span style="flex:1"></span>${p?`<span class="tag">في المراجعة ✓ (مستوى ${p.b})</span>`:`<button class="btn sm pri" data-a="add">＋ للمراجعة</button>`}${extra}</div></article>`}
+function render(){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));stopSpeak();({today:vToday,lib:vLib,rev:vRev,dlg:vDlg,mine:vMine})[tab]();stats()}
+function ensureToday(add=0){if(S.day.d!==today()){S.day={d:today(),ids:[]};add=add||S.set.per}
+ if(add){const have=new Set(S.day.ids);const pool=all().filter(x=>!S.prog[x.id]&&!have.has(x.id)&&lvlOk(x));for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}S.day.ids.push(...pool.slice(0,add).map(x=>x.id));if(!pool.length)toast('خلصت عبارات المستوى ده. غيّر المستوى أو ضيف عبارات جديدة من «عباراتي».',5000)}save()}
+function vToday(){ensureToday();const items=S.day.ids.map(byId).filter(Boolean);const left=items.filter(x=>!S.prog[x.id]).length;
+ m.innerHTML=`<div class="row"><label class="f grow">المستوى<select id="sl"><option value="B1">B1</option><option value="B2">حتى B2</option><option value="C1">حتى C1 (آيلتس)</option><option value="all">الكل</option></select></label><label class="f grow">عبارات في اليوم<select id="sp">${[4,8,12,20].map(n=>`<option>${n}</option>`).join('')}</select></label></div>
+ <p class="note">دي عبارات النهارده. اسمعها، وضيف اللي عايز تحفظه للمراجعة، وهتتكرر عليك في مواعيدها.</p>
+ <div class="row"><button class="btn pri" data-a="all">＋ ضيف الكل للمراجعة (${left})</button><button class="btn" data-a="more">هات ٤ عبارات جديدة</button></div>
+<div class="card"><b>🌐 حدّث من النت</b><p class="note">اتصل بالنت واضغط. هيجيب عبارات حقيقية مستخدمة عند الناطقين بالإنجليزي (من ويكاموسوعة Wiktionary) مع مثال ومعنى بالعربي، ويحفظها في البرنامج تشتغل بعد كده من غير نت.</p><div class="row"><select id="os" class="grow"><option value="s">سلانج</option><option value="d">كلام عامية يومي</option><option value="i">اصطلاحات</option><option value="p">أفعال عبارية</option></select><select id="on"><option>6</option><option selected>12</option><option>20</option></select><button class="btn pri" data-a="online">🌐 هات عبارات</button></div><p class="note" id="op" role="status"></p></div>
+ ${items.map(x=>cardHtml(x)).join('')||'<div class="empty">مفيش عبارات جديدة النهارده</div>'}`;
+ $('#sl').value=S.set.lvl;$('#sp').value=S.set.per;$('#sl').onchange=e=>{S.set.lvl=e.target.value;save()};$('#sp').onchange=e=>{S.set.per=+e.target.value;save()}}
+function vLib(){const l=all().filter(x=>(!lib.cat||x.cat===lib.cat)&&(!lib.lvl||x.lvl===lib.lvl)&&(!lib.q||(x.en+' '+x.ar).toLowerCase().includes(lib.q.toLowerCase())));
+ m.innerHTML=`<input type="search" id="q" placeholder="ابحث بالإنجليزي أو العربي…" value="${esc(lib.q)}"><div class="row">${Object.entries(CATS).map(([k,v])=>`<button class="chip${lib.cat===k?' on':''}" data-cat="${k}">${v[0]}</button>`).join('')}</div><div class="row">${['B1','B2','C1'].map(k=>`<button class="chip${lib.lvl===k?' on':''}" data-lvl="${k}">${k}</button>`).join('')}<span class="tag">${l.length} عبارة</span></div><div id="ll">${l.map(x=>cardHtml(x)).join('')||'<div class="empty">مفيش نتائج</div>'}</div>`;
+ const q=$('#q');q.oninput=()=>{lib.q=q.value;$('#ll').innerHTML=all().filter(x=>(!lib.cat||x.cat===lib.cat)&&(!lib.lvl||x.lvl===lib.lvl)&&(!lib.q||(x.en+' '+x.ar).toLowerCase().includes(lib.q.toLowerCase()))).map(x=>cardHtml(x)).join('')||'<div class="empty">مفيش نتائج</div>'}}
+function pickNext(){const d=due();if(!d.length)return null;return d.sort((a,b)=>S.prog[a].due-S.prog[b].due)[0]}
+function vRev(){const id=rv.cur&&S.prog[rv.cur]&&(S.prog[rv.cur].due<=Date.now()||(rv.opts&&rv.opts.ans))?rv.cur:(rv.cur=pickNext());const n=due().length;
+ const head=`<div class="row"><button class="chip${rv.mode==='flip'?' on':''}" data-mode="flip">كروت</button><button class="chip${rv.mode==='mc'?' on':''}" data-mode="mc">اختيارات</button><span class="tag" style="margin-inline-start:auto">متبقي ${n} · خلّصت ${rv.done}</span></div>`;
+ if(!id){const k=Object.keys(S.prog).length;m.innerHTML=head+`<div class="empty">${k?'🎉 خلّصت كل المراجعات المستحقة دلوقتي. ارجع بعدين، أو ':'لسه مضفتش عبارات للمراجعة. روح '}<button class="btn sm" data-t2="today">📅 النهارده</button></div>`;return}
+ const x=byId(id);
+ if(rv.mode==='flip'){m.innerHTML=head+`<div class="card big" data-a="flip"><div class="ar">${esc(x.ar)}</div>${rv.show?`<div class="en" lang="en">${esc(x.en)}</div><div class="ex" lang="en">${esc(x.ex||'')}</div><button class="ib" data-a="say">🔊</button>`:'<p class="note">اضغط عشان تشوف الإجابة (حاول تقولها بصوت عالي الأول)</p>'}</div>${rv.show?`<div class="grades"><button class="g0" data-g="0">🔁 نسيتها</button><button class="g1" data-g="1">👍 عرفتها</button><button class="g2" data-g="2">⚡ سهلة</button></div>`:''}`}
+ else{if(!rv.opts||rv.opts.id!==id){const w=all().filter(y=>y.id!==id).sort(()=>Math.random()-.5).slice(0,3).concat(x).sort(()=>Math.random()-.5);rv.opts={id,w,ans:null}}
+  m.innerHTML=head+`<div class="card big" data-a="say"><div class="en" lang="en">${esc(x.en)}</div><span class="tag">اضغط للاستماع 🔊</span></div><div class="opts">${rv.opts.w.map(y=>`<button data-o="${y.id}" class="${rv.opts.ans?(y.id===id?'right':y.id===rv.opts.ans?'wrong':''):''}">${esc(y.ar)}</button>`).join('')}</div>${rv.opts.ans?`<div class="ex" lang="en">${esc(x.ex||'')}</div><button class="btn pri" data-a="next">التالي ←</button>`:''}`}}
+function grade(g){const id=rv.cur,p=S.prog[id];if(!p)return;p.b=g===0?0:Math.min(DAYS.length-1,p.b+g);p.due=g===0?Date.now()+6e5:Date.now()+DAYS[p.b]*DAY;p.n=(p.n||0)+1;rv.done++;rv.show=false;rv.opts=null;rv.cur=null;save();vRev()}
+function vDlg(){if(open===null){m.innerHTML=DIALOGS.map((d,i)=>`<article class="card" data-d="${i}" style="cursor:pointer"><div class="top"><b>${esc(d.t)}</b><span class="tag">${d.l} · ${d.x.length} جمل</span></div><span class="tag">اضغط للفتح</span></article>`).join('');return}
+ const d=DIALOGS[open];m.innerHTML=`<div class="row"><button class="btn sm" data-a="back">→ رجوع</button><b>${esc(d.t)}</b></div><div class="row"><button class="btn pri" data-a="playall">▶ شغّل المحادثة</button><button class="btn" data-a="stop">⏹ إيقاف</button><label class="tag"><input type="checkbox" id="ha" ${S.set.hideAr?'checked':''}> خبّي العربي</label></div><div class="chat">${d.x.map((l,i)=>`<div class="bub ${l[0]==='B'?'b':''}" data-l="${i}" lang="en">${esc(l[1])}<small class="arl" ${S.set.hideAr?'hidden':''}>${esc(l[2])}</small></div>`).join('')}</div><p class="note">اضغط أي جملة لتسمعها. اتدرّب إنك تقول دور B بصوتك.</p>`;
+ $('#ha').onchange=e=>{S.set.hideAr=e.target.checked;save();document.querySelectorAll('.arl').forEach(a=>a.hidden=e.target.checked)}}
+async function playAll(){const my=++playing,d=DIALOGS[open];for(let i=0;i<d.x.length&&my===playing;i++){const b=document.querySelector(`[data-l="${i}"]`);b&&b.classList.add('playing');await speak(d.x[i][1],0.9);b&&b.classList.remove('playing');await new Promise(r=>setTimeout(r,350))}}
+function vMine(){m.innerHTML=`<form id="f" class="card"><label class="f">العبارة بالإنجليزي<input type="text" name="en" dir="ltr" required></label><label class="f">المعنى بالعربي<input type="text" name="ar" required></label><label class="f">جملة مثال (اختياري)<input type="text" name="ex" dir="ltr"></label><div class="row"><label class="f grow">النوع<select name="cat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></label><label class="f grow">المستوى<select name="lvl"><option>B1</option><option selected>B2</option><option>C1</option></select></label></div><button class="btn pri">حفظ العبارة (وتتضاف للمراجعة)</button></form>
+ <div class="card"><b>🤖 خلّي الذكاء الاصطناعي يضيف لك عبارات</b><p class="note">انسخ الطلب، الصقه في Claude أو ChatGPT، وبعدين الصق الرد هنا.</p><div class="row"><select id="at" class="grow"><option value="IELTS Speaking and Writing linking phrases and idioms">IELTS</option><option value="everyday colloquial spoken English and slang">عامية وسلانج</option><option value="phrasal verbs used in natural conversation">أفعال عبارية</option></select><button class="btn" data-a="prompt">انسخ الطلب</button></div><textarea id="ai" rows="4" dir="ltr" placeholder="الصق الرد هنا (JSON)"></textarea><button class="btn pri" data-a="imp">أضف العبارات</button></div>
+ <div class="card"><b>💾 نسخة احتياطية</b><div class="row"><button class="btn" data-a="exp">تصدير</button><label class="btn">استيراد<input type="file" id="imf" accept=".json" hidden></label></div></div>
+ ${S.custom.length?`<b>عباراتي (${S.custom.length})</b>`+S.custom.map(x=>cardHtml(x,'<button class="ib" data-a="del" aria-label="مسح">✕</button>')).join(''):''}`;
+ $('#f').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),x={id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),en:f.get('en').trim(),ar:f.get('ar').trim(),ex:f.get('ex').trim(),cat:f.get('cat'),lvl:f.get('lvl')};if(!x.en||!x.ar)return;S.custom.unshift(x);S.prog[x.id]={b:0,due:Date.now(),n:0};save();toast('اتضافت ✓');vMine()};
+ $('#imf').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!j||typeof j!=='object')throw 0;S=Object.assign(S,j);save();toast('تم الاستيراد ✓');render()}catch(x){toast('الملف مش صالح')}}}
+function importAI(t){const a=t.indexOf('['),b=t.lastIndexOf(']');let r;try{r=JSON.parse(t.slice(a,b+1))}catch(e){toast('مش قادر أقرأ الرد. انسخ الـ JSON من أول [ لآخر ]');return}let n=0;const s=v=>typeof v==='string'?v.trim():'';
+ for(const y of r){if(!y||!s(y.en)||!s(y.ar))continue;if(all().some(x=>x.en.toLowerCase()===s(y.en).toLowerCase()))continue;const x={id:'c'+Date.now().toString(36)+n+Math.random().toString(36).slice(2,4),en:s(y.en),ar:s(y.ar),ex:s(y.ex),cat:CATS[y.cat]?y.cat:'d',lvl:['B1','B2','C1'].includes(y.lvl)?y.lvl:'C1'};S.custom.push(x);n++}save();toast(`اتضاف ${n} عبارة ✓ هتظهر في «النهارده»`);vMine()}
+
+const WCAT={s:'English_slang',d:'English_colloquialisms',i:'English_idioms',p:'English_phrasal_verbs'};
+const strip=h=>{const d=document.createElement('div');d.innerHTML=h||'';return (d.textContent||'').replace(/\s+/g,' ').trim()};
+async function jget(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
+async function toAr(t){try{const j=await jget('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q='+encodeURIComponent(t));return j[0].map(z=>z[0]).join('').trim()}catch(e){}
+ try{const j=await jget('https://api.mymemory.translated.net/get?langpair=en|ar&q='+encodeURIComponent(t));return (j.responseData.translatedText||'').trim()}catch(e){return ''}}
+async function fetchOnline(cat,n,say){
+ say('بدوّر على عبارات…');
+ const j=await jget('https://en.wiktionary.org/w/api.php?action=query&list=categorymembers&cmtitle=Category:'+WCAT[cat]+'&cmlimit=500&cmtype=page&format=json&origin=*');
+ const have=new Set(all().map(x=>x.en.toLowerCase()));
+ let pool=(j.query.categorymembers||[]).map(z=>z.title).filter(t=>!t.includes(':')&&t.length<=38&&!have.has(t.toLowerCase())&&(cat==='s'||cat==='d'||t.includes(' ')));
+ for(let i=pool.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[pool[i],pool[k]]=[pool[k],pool[i]]}
+ let added=0,tried=0;const out=[];
+ for(const t of pool){if(added>=n||tried>=n*4)break;tried++;
+  try{const d=await jget('https://en.wiktionary.org/api/rest_v1/page/definition/'+encodeURIComponent(t));
+   const defs=(d.en||[]).flatMap(p=>p.definitions||[]).filter(z=>z.definition);if(!defs.length)continue;
+   const df=defs.find(z=>(z.examples&&z.examples.length)||(z.parsedExamples&&z.parsedExamples.length))||defs[0];
+   const mean=strip(df.definition);if(!mean||mean.length>160)continue;
+   const exr=(df.parsedExamples&&df.parsedExamples[0]&&df.parsedExamples[0].example)||(df.examples&&df.examples[0])||'';const ex=strip(exr).slice(0,200);
+   const ar=await toAr(mean);if(!ar){continue}
+   out.push({id:'o'+Date.now().toString(36)+added+Math.random().toString(36).slice(2,4),en:t,ar:ar+'\n('+mean+')',ex,cat,lvl:cat==='i'||cat==='s'?'C1':'B2',src:'online'});added++;say(`اتجاب ${added} من ${n}…`)}catch(e){}}
+ return out}
+/* events */
+document.addEventListener('click',async e=>{const t=e.target;let b;
+ if(b=t.closest('#nav [data-t]')){tab=b.dataset.t;open=null;render();return}
+ if(b=t.closest('[data-t2]')){tab=b.dataset.t2;render();return}
+ if(b=t.closest('[data-cat]')){lib.cat=lib.cat===b.dataset.cat?'':b.dataset.cat;vLib();return}
+ if(b=t.closest('[data-lvl]')){lib.lvl=lib.lvl===b.dataset.lvl?'':b.dataset.lvl;vLib();return}
+ if(b=t.closest('[data-mode]')){rv.mode=b.dataset.mode;rv.opts=null;rv.show=false;vRev();return}
+ if(b=t.closest('[data-g]')){grade(+b.dataset.g);return}
+ if(b=t.closest('[data-o]')){if(rv.opts.ans)return;const id=rv.cur;rv.opts.ans=b.dataset.o;const p=S.prog[id];if(b.dataset.o===id){p.b=Math.min(DAYS.length-1,p.b+1);p.due=Date.now()+DAYS[p.b]*DAY}else{p.b=0;p.due=Date.now()+6e5}p.n=(p.n||0)+1;rv.done++;save();vRev();return}
+ if(b=t.closest('[data-d]')){open=+b.dataset.d;vDlg();return}
+ if(b=t.closest('[data-l]')){playing++;const d=DIALOGS[open];speak(d.x[+b.dataset.l][1],0.9);return}
+ b=t.closest('[data-a]');if(!b)return;const a=b.dataset.a,card=b.closest('[data-id]'),x=card?byId(card.dataset.id):null;
+ if(a==='say'){const y=x||byId(rv.cur);y&&speak(y.en);if(a==='say'&&!x&&tab==='rev'&&rv.mode==='flip'){}return}
+ if(a==='sayex'){x&&speak(x.ex);return}
+ if(a==='add'){S.prog[x.id]={b:0,due:Date.now(),n:0};save();render()}
+ else if(a==='online'){const p=$('#op');if(!navigator.onLine){p.textContent='مفيش نت دلوقتي. وصّل بالنت وجرّب تاني.';return}b.disabled=true;
+  try{const r=await fetchOnline($('#os').value,+$('#on').value,t=>p.textContent=t);if(!r.length){p.textContent='مقدرتش أجيب عبارات جديدة. جرّب نوع تاني أو بعدين.'}else{r.forEach(x=>{S.custom.push(x);S.day.ids.push(x.id)});save();toast(`اتضاف ${r.length} عبارة وتفضل محفوظة ✓`,4000);render();return}}
+  catch(e){p.textContent='حصلت مشكلة في الاتصال (أو الموقع مش متاح). جرّب تاني.'}b.disabled=false}
+ else if(a==='all'){S.day.ids.forEach(id=>{if(!S.prog[id])S.prog[id]={b:0,due:Date.now(),n:0}});save();toast('اتضافوا للمراجعة ✓');render()}
+ else if(a==='more'){ensureToday(4);render()}
+ else if(a==='flip'){rv.show=!rv.show;vRev();if(rv.show)speak(byId(rv.cur).en)}
+ else if(a==='next'){rv.cur=null;rv.opts=null;vRev()}
+ else if(a==='back'){playing++;stopSpeak();open=null;vDlg()}
+ else if(a==='playall')playAll()
+ else if(a==='stop'){playing++;stopSpeak();document.querySelectorAll('.playing').forEach(z=>z.classList.remove('playing'))}
+ else if(a==='del'){S.custom=S.custom.filter(y=>y.id!==x.id);delete S.prog[x.id];save();vMine()}
+ else if(a==='prompt'){const topic=$('#at').value,p=`You are an English teacher. Give me 30 NEW phrases for a C1-level IELTS learner about: ${topic}. Avoid these: ${all().slice(0,40).map(y=>y.en).join('; ')}. Return ONLY a JSON array, no explanation. Each item: {"en":"phrase","ar":"Egyptian Arabic meaning","ex":"natural example sentence","cat":"d|s|p|i|w","lvl":"B1|B2|C1"}. cat: d=daily, s=slang, p=phrasal verb, i=idiom, w=IELTS linking/opinion.`;try{await navigator.clipboard.writeText(p);toast('الطلب اتنسخ ✓ الصقه في Claude أو ChatGPT',4000)}catch(e){$('#ai').value=p;$('#ai').select();toast('انسخ النص من المربع')}}
+ else if(a==='imp')importAI($('#ai').value)
+ else if(a==='exp'){const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='english-progress.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)}
+});
+render();
+</script></body></html>
