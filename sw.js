@@ -1,4 +1,4 @@
-const APP='studio-v11', LIB='studio-lib-v1';
+const APP='studio-v13', LIB='studio-lib-v1';
 const FILES=['./','index.html','shadow.html','buch.html','talk.html','apps/eng.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 // outside libraries the apps load: Word import and the reader for scanned book pages
 const LIBS=['https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js','https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js'];
