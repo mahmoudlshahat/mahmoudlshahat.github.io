@@ -1,5 +1,60 @@
 <!doctype html>
-<html lang="ar"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="ar"><head><meta charset="utf-8"><script>/* PLG: groups German nouns by the way their plural is formed (-e, ¨e, -en, -er, -n, -s ...) */
+window.PLG = (function(){
+  const UM={ä:'a',ö:'o',ü:'u',Ä:'A',Ö:'O',Ü:'U'};
+  const fold=s=>s.replace(/[äöüÄÖÜ]/g,c=>UM[c]);
+  const ORDER=['-','¨','-e','¨e','-er','¨er','-n','-en','-nen','-s','-se'];
+  function fromFull(sg,pl){
+    sg=String(sg||'').trim(); pl=String(pl||'').trim().replace(/^die\s+/i,'');
+    if(!pl||/^[—–-]+$/.test(pl)||pl==='؟') return '?';
+    if(/جمع فقط|nur plural/i.test(pl)) return 'pl-only';
+    if(pl.toLowerCase()===sg.toLowerCase()) return '-';
+    const a=fold(sg).toLowerCase(), b=fold(pl).toLowerCase(); let k=0;
+    while(k<a.length&&k<b.length&&a[k]===b[k]) k++;
+    if(k<2) return 'other';
+    const um = sg.slice(0,k).toLowerCase()!==pl.slice(0,k).toLowerCase();
+    const sgRem=sg.slice(k), plRem=pl.slice(k);
+    let lab=(um?'¨':'-');
+    if(sgRem) lab = (um?'¨':'') + '-'+sgRem+'→'+plRem;
+    else lab += plRem;
+    return lab;
+  }
+  function fromEnding(e){
+    e=String(e||'').trim();
+    if(!e||e==='?'||e==='؟') return '?';
+    if(/^pl\.?$/i.test(e)||/جمع فقط/.test(e)) return 'pl-only';
+    e=e.split(/\s*[\/,]\s*/)[0].trim();
+    if(e==='—'||e==='–') return '?';
+    if(e==='-') return '-';
+    e=e.replace(/¨-/g,'¨').replace(/¨\s*-/g,'¨');
+    return e||'?';
+  }
+  /* sg = singular, p = plural as typed (either an ending like "-e" / "¨er" or a whole word) */
+  function key(sg,p){
+    p=String(p||'').trim();
+    if(!p) return '?';
+    if(/^(die\s+)?[A-ZÄÖÜ]/.test(p) || /^[a-zäöüß]{3,}$/i.test(p)&&!/^[-¨]/.test(p)) return fromFull(sg,p);
+    return fromEnding(p);
+  }
+  const rank=k=>{ const i=ORDER.indexOf(k); if(i>=0) return i; if(k==='pl-only') return 1000; if(k==='?') return 1001; if(k==='other') return 999; return 100; };
+  const cmp=(a,b)=>rank(a)-rank(b)||a.localeCompare(b,'de');
+  function label(k){
+    if(k==='-') return 'الجمع زي المفرد (بدون إضافة)';
+    if(k==='¨') return '¨ تغيير حرف فقط (Vater → Väter)';
+    if(k==='?') return 'الجمع غير مكتوب';
+    if(k==='pl-only') return 'جمع فقط';
+    if(k==='other') return 'أشكال أخرى';
+    return 'الجمع: '+k;
+  }
+  /* items: array; get(item) -> {sg, p}; returns [{key,label,items}] sorted */
+  function group(items,get,secondary){
+    const m=new Map();
+    for(const it of items){ const {sg,p}=get(it); const k=key(sg,p); if(!m.has(k)) m.set(k,[]); m.get(k).push(it); }
+    return [...m.keys()].sort(cmp).map(k=>({key:k,label:label(k),items:secondary?m.get(k).sort(secondary):m.get(k)}));
+  }
+  return {key,label,group,cmp,rank,fromFull,fromEnding};
+})();
+</script><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0e1318">
 <meta name="mobile-web-app-capable" content="yes">
@@ -271,6 +326,7 @@ kbd{font-family:var(--f-mono);font-size:.74rem;padding:1px 6px;border:1px solid 
 .bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:9px 12px;border-radius:var(--r);background:var(--accent-soft);position:sticky;top:0;z-index:2}
 .trow{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.plh{margin:12px 0 5px;padding:3px 8px;font-size:.82rem;font-weight:700;border:1px dashed currentColor;border-radius:8px;text-align:center;opacity:.9}
 .col{display:flex;flex-direction:column;gap:10px;min-width:0}
 .col .gh{margin:6px 0 0;text-align:center}
 .col .wfoot{flex-wrap:wrap}
@@ -445,7 +501,7 @@ kbd{font-family:var(--f-mono);font-size:.74rem;padding:1px 6px;border:1px solid 
     <div class="aibox noprint" id="wBin" hidden></div>
     <div class="chips noprint" id="wChips"></div>
     <div class="tools noprint"><input type="search" id="wSearch" class="inp grow" placeholder="ابحث عن كلمة…">
-      <label class="range">الترتيب <select id="wSort" class="inp"><option value="art">أعمدة: der | die | das</option><option value="abc">أبجدي</option><option value="film">حسب الظهور في الفيلم</option><option value="freq">الأكثر تكرارًا</option></select></label>
+      <label class="range">الترتيب <select id="wSort" class="inp"><option value="art">أعمدة: der | die | das</option><option value="pl">أعمدة + مرتّبة بنهاية الجمع (-e / -en / ¨er ...)</option><option value="abc">أبجدي</option><option value="film">حسب الظهور في الفيلم</option><option value="freq">الأكثر تكرارًا</option></select></label>
       <label class="toggle"><input type="checkbox" id="wHide">خبّي المحفوظة</label><label class="toggle"><input type="checkbox" id="wQuiz">اختبرني (خبّي المعنى)</label></div>
     <div id="wList"></div>
   </div></div></div>
@@ -1143,6 +1199,7 @@ async function storeMedia(file){
   try{
     try{ navigator.storage && navigator.storage.persist && await navigator.storage.persist(); }catch(e){}
     await dbPut('media', {blob:file, name:file.name, type:file.type}, p.id);
+    const chk = await dbGet('media', p.id).catch(()=>null); if (!chk || !chk.blob) throw new Error('verify-failed');
     p.media.stored=true; toast('الفيلم اتحفظ جوه المشروع ✓');
   }catch(e){
     await dbDel('media', p.id).catch(()=>{});
@@ -1173,7 +1230,7 @@ async function openProject(id){
         const t=p.time||0;
         media.addEventListener('loadedmetadata', () => { media.currentTime=t; S.restoring=false; }, {once:true});
         media.addEventListener('error', () => { S.restoring=false; }, {once:true});
-      } else { missing=true; $('vMedia').textContent='اختار الفيلم تاني: '+p.media.name; }
+      } else { missing=true; $('vMedia').textContent='اختار الفيلم تاني: '+p.media.name; if (p.media.stored) setTimeout(()=>toast('الفيلم اتمسح من المتصفح (غالبًا بسبب قلّة مساحة الموبايل أو مسح بيانات كروم). الترجمة والكلمات محفوظة. اختار الفيلم تاني وهيتحفظ. ثبّت التطبيق من قايمة كروم عشان ما يتمسحش تاني.', 12000), 800); }
     }
     setFiles(missing || !S.deRaw.length || !p.media);
     store.set('shadow2.last', p.id); saveState('محفوظ ✓');
@@ -1626,7 +1683,7 @@ function visibleWords(){
   const q=$('wSearch').value.trim().toLowerCase(), sort=$('wSort').value;
   const l=S.words.filter(w => (WB.filter==='all' || (WB.filter==='noun'?w.pos==='noun':groupOf(w)===WB.filter))
     && !($('wHide').checked && w.known) && (!q || (w.lemma+' '+w.plural+' '+w.en+' '+w.ar).toLowerCase().includes(q)));
-  if (sort==='abc' || sort==='art') l.sort(abc);
+  if (sort==='abc' || sort==='art' || sort==='pl') l.sort(abc);
   else if (sort==='freq') l.sort((a,b)=>b.count-a.count||abc(a,b));
   else l.sort((a,b)=>(a.ex?a.ex.t:1e12)-(b.ex?b.ex.t:1e12)||a.order-b.order);
   return l;
@@ -1658,13 +1715,15 @@ function renderWords(){
   $('wCount').textContent=S.words.length?`${S.words.length} كلمة · حفظت ${known}`:'';
   const l=visibleWords();
   if (!l.length){ $('wList').innerHTML=`<div class="empty">${S.words.length?'مافيش كلمات في التصنيف ده.':'البنك فاضي. دوس «استخرج الكلمات من الترجمة».'}</div>`; return; }
-  if ($('wSort').value!=='art'){ $('wList').innerHTML=`<div class="wgrid">${l.map(wcard).join('')}</div>`; return; }
+  const sv=$('wSort').value, byPl=sv==='pl';
+  if (sv!=='art' && !byPl){ $('wList').innerHTML=`<div class="wgrid">${l.map(wcard).join('')}</div>`; return; }
   const of=k=>l.filter(w=>groupOf(w)===k);
-  const section=(k,t)=>{ const g=of(k); return g.length?`<h3 class="gh g-${k}">${t} <b>${g.length}</b></h3><div class="wgrid">${g.map(wcard).join('')}</div>`:''; };
+  const plBlock=g=>byPl&&window.PLG?PLG.group(g,w=>({sg:w.lemma,p:w.plural}),abc).map(x=>`<div class="plh">${x.label} <b>${x.items.length}</b></div>${x.items.map(wcard).join('')}`).join(''):g.map(wcard).join('');
+  const section=(k,t)=>{ const g=of(k); return g.length?`<h3 class="gh g-${k}">${t} <b>${g.length}</b></h3><div class="wgrid">${(byPl&&['der','die','das'].includes(k))?plBlock(g):g.map(wcard).join('')}</div>`:''; };
   const arts=GROUPS.slice(0,3);
   /* der | die | das side by side, then verbs, then the rest */
   const cols = (WB.filter==='all'||WB.filter==='noun') && arts.some(([k])=>of(k).length)
-    ? `<div class="cols">${arts.map(([k,t])=>{ const g=of(k); return `<section class="col g-${k}" aria-label="${t}"><h3 class="gh">${t} <b>${g.length}</b></h3>${g.map(wcard).join('')||'<p class="none">مافيش كلمات</p>'}</section>`; }).join('')}</div>`
+    ? `<div class="cols">${arts.map(([k,t])=>{ const g=of(k); return `<section class="col g-${k}" aria-label="${t}"><h3 class="gh">${t} <b>${g.length}</b></h3>${plBlock(g)||'<p class="none">مافيش كلمات</p>'}</section>`; }).join('')}</div>`
     : arts.map(([k,t])=>section(k,t)).join('');
   const keep = $('wList').querySelector('.cols')?.scrollLeft;
   $('wList').innerHTML = cols + section('verb','الأفعال') + section('rest','أخرى (صفات وظروف وغيرها)') + section('unk','غير محدد');
@@ -1781,7 +1840,7 @@ $('aiImport').onclick = () => { const n=importAI($('aiIn').value); if (n){ $('ai
 $('wCsv').onclick = () => {
   if (!S.words.length) return toast('البنك فاضي.');
   const q=v=>{ v=String(v??''); if (/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; };
-  const sort=$('wSort').value; let l=visibleWords(); if (sort==='art') l=GROUPS.flatMap(([k])=>l.filter(w=>groupOf(w)===k));
+  const sort=$('wSort').value; let l=visibleWords(); if (sort==='art' || sort==='pl') l=GROUPS.flatMap(([k])=>{ const g=l.filter(w=>groupOf(w)===k); return (sort==='pl' && window.PLG && ['der','die','das'].includes(k)) ? PLG.group(g,w=>({sg:w.lemma,p:w.plural}),abc).flatMap(x=>x.items) : g; });
   const rows=[['Artikel','Wort','Plural','English','العربي','النوع','التصريف','الجملة']].concat(l.map(w=>[w.art,w.lemma,w.plural,w.en,w.ar,POS_AR[w.pos],w.forms,w.ex?w.ex.text:'']));
   download(new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}), safeName((P?P.name:'sample')+' - words')+'.csv');
 };

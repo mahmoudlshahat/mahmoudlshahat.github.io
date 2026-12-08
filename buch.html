@@ -1,7 +1,62 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="referrer" content="no-referrer">
+<meta charset="utf-8"><script>/* PLG: groups German nouns by the way their plural is formed (-e, ¨e, -en, -er, -n, -s ...) */
+window.PLG = (function(){
+  const UM={ä:'a',ö:'o',ü:'u',Ä:'A',Ö:'O',Ü:'U'};
+  const fold=s=>s.replace(/[äöüÄÖÜ]/g,c=>UM[c]);
+  const ORDER=['-','¨','-e','¨e','-er','¨er','-n','-en','-nen','-s','-se'];
+  function fromFull(sg,pl){
+    sg=String(sg||'').trim(); pl=String(pl||'').trim().replace(/^die\s+/i,'');
+    if(!pl||/^[—–-]+$/.test(pl)||pl==='؟') return '?';
+    if(/جمع فقط|nur plural/i.test(pl)) return 'pl-only';
+    if(pl.toLowerCase()===sg.toLowerCase()) return '-';
+    const a=fold(sg).toLowerCase(), b=fold(pl).toLowerCase(); let k=0;
+    while(k<a.length&&k<b.length&&a[k]===b[k]) k++;
+    if(k<2) return 'other';
+    const um = sg.slice(0,k).toLowerCase()!==pl.slice(0,k).toLowerCase();
+    const sgRem=sg.slice(k), plRem=pl.slice(k);
+    let lab=(um?'¨':'-');
+    if(sgRem) lab = (um?'¨':'') + '-'+sgRem+'→'+plRem;
+    else lab += plRem;
+    return lab;
+  }
+  function fromEnding(e){
+    e=String(e||'').trim();
+    if(!e||e==='?'||e==='؟') return '?';
+    if(/^pl\.?$/i.test(e)||/جمع فقط/.test(e)) return 'pl-only';
+    e=e.split(/\s*[\/,]\s*/)[0].trim();
+    if(e==='—'||e==='–') return '?';
+    if(e==='-') return '-';
+    e=e.replace(/¨-/g,'¨').replace(/¨\s*-/g,'¨');
+    return e||'?';
+  }
+  /* sg = singular, p = plural as typed (either an ending like "-e" / "¨er" or a whole word) */
+  function key(sg,p){
+    p=String(p||'').trim();
+    if(!p) return '?';
+    if(/^(die\s+)?[A-ZÄÖÜ]/.test(p) || /^[a-zäöüß]{3,}$/i.test(p)&&!/^[-¨]/.test(p)) return fromFull(sg,p);
+    return fromEnding(p);
+  }
+  const rank=k=>{ const i=ORDER.indexOf(k); if(i>=0) return i; if(k==='pl-only') return 1000; if(k==='?') return 1001; if(k==='other') return 999; return 100; };
+  const cmp=(a,b)=>rank(a)-rank(b)||a.localeCompare(b,'de');
+  function label(k){
+    if(k==='-') return 'الجمع زي المفرد (بدون إضافة)';
+    if(k==='¨') return '¨ تغيير حرف فقط (Vater → Väter)';
+    if(k==='?') return 'الجمع غير مكتوب';
+    if(k==='pl-only') return 'جمع فقط';
+    if(k==='other') return 'أشكال أخرى';
+    return 'الجمع: '+k;
+  }
+  /* items: array; get(item) -> {sg, p}; returns [{key,label,items}] sorted */
+  function group(items,get,secondary){
+    const m=new Map();
+    for(const it of items){ const {sg,p}=get(it); const k=key(sg,p); if(!m.has(k)) m.set(k,[]); m.get(k).push(it); }
+    return [...m.keys()].sort(cmp).map(k=>({key:k,label:label(k),items:secondary?m.get(k).sort(secondary):m.get(k)}));
+  }
+  return {key,label,group,cmp,rank,fromFull,fromEnding};
+})();
+</script><meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>كتاب ألماني تفاعلي</title>
 <style>
@@ -77,6 +132,15 @@
 #bNotes .nt{padding:0 10px 10px}
 #bNotes textarea{width:100%;min-height:110px;resize:vertical;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px;font:14px/1.6 system-ui,Arial,sans-serif}
 #bNotes .seg{margin-bottom:6px}
+[hidden]{display:none!important}
+#lib .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:12px;margin-top:8px}
+#lib .bk{position:relative;display:flex;flex-direction:column;gap:6px;background:var(--bar);border:1px solid var(--line);border-radius:12px;padding:8px;cursor:pointer;text-align:center}
+#lib .bk .cv{aspect-ratio:3/4;border-radius:8px;background:rgba(127,127,127,.18);display:flex;align-items:center;justify-content:center;font-size:34px;overflow:hidden}
+#lib .bk .cv img{width:100%;height:100%;object-fit:cover;display:block}
+#lib .bk .tt{font-size:13px;font-weight:700;line-height:1.3;max-height:2.7em;overflow:hidden;direction:auto;unicode-bidi:plaintext}
+#lib .bk small{color:var(--muted);font-size:11px;white-space:normal}
+#lib .bk .x,#lib .bk .ed{position:absolute;top:4px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--bar);padding:0;font-size:14px;line-height:1;cursor:pointer;opacity:.92}
+#lib .bk .x{left:4px}#lib .bk .ed{right:4px}
 #lib .book{display:flex;align-items:center;gap:10px;background:var(--bar);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:8px}
 #lib .book .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:left}
 #lib .book small{color:var(--muted);white-space:nowrap}
@@ -224,6 +288,7 @@ input[type=range]{width:90px;accent-color:var(--accent)}
     <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
     <button class="btn primary" id="openBtn" type="button">افتح كتاب PDF</button>
     <button class="btn" id="libBtn" type="button">📚 كتبي</button>
+    <button class="btn" id="saveRetry" type="button" hidden>💾 احفظ الكتاب</button>
     <select id="bookSel" aria-label="بدّل الكتاب" style="max-width:170px;border:1px solid var(--line);background:var(--bar);border-radius:8px;padding:5px 6px;min-height:34px;direction:ltr" hidden></select>
   </div>
   <div id="dlProg"><i></i></div>
@@ -273,13 +338,13 @@ input[type=range]{width:90px;accent-color:var(--accent)}
 
 <div id="hint" style="direction:rtl;text-align:center;font-size:13px;padding:6px 12px;background:var(--accent-soft);color:var(--ink)">اضغط على أي كلمة في الكتاب: تتنطق وتتترجم</div>
 <div id="empty">
+  <div id="lib" style="margin:6px 0 18px"></div>
   <div id="drop">
     <h1>اسحب ملف الـ PDF هنا</h1>
     <p>أو اضغط الزرار لاختيار الكتاب من جهازك.<br>الكتاب بيتعرض بنفس التنسيق والصور والهيدر والفوتر زي ما هو بالظبط.</p>
     <button class="btn primary" id="openBtn2" type="button">اختر ملف PDF</button>
     <p style="font-size:13px;margin-top:18px">الكتاب بيتفتح على جهازك فقط ومش بيترفع لأي مكان. النص اللي بتضغط عليه بس هو اللي بيتبعت لخدمة الترجمة.</p>
   </div>
-  <div id="lib" style="margin-top:22px"></div>
   <div class="how">
     <div><b>اضغط على كلمة</b>تتنطق بالألماني وتظهر ترجمتها بالإنجليزي.</div>
     <div><b>جملة أو سطر</b>غيّر الوضع من الشريط فوق، وبعدين اضغط على أي مكان في الجملة.</div>
@@ -316,7 +381,7 @@ input[type=range]{width:90px;accent-color:var(--accent)}
     <textarea id="noteTa" placeholder="اكتب ملاحظاتك هنا… بتتحفظ لوحدها" spellcheck="false"></textarea></div></details>
   <div class="chips" id="bChips"></div>
   <div style="display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);direction:rtl;font-size:13px"><label for="bSort">الترتيب:</label>
-    <select class="f2" id="bSort"><option value="page">زي ترتيب الصفحة</option><option value="az">أ ← ي (A–Z)</option><option value="type">حسب النوع (der / die / das / أفعال / أخرى)</option></select></div>
+    <select class="f2" id="bSort"><option value="page">زي ترتيب الصفحة</option><option value="az">أ ← ي (A–Z)</option><option value="type">حسب النوع (der / die / das / أفعال / أخرى)</option><option value="pl">حسب النوع ثم نهاية الجمع (-e / -en / ¨er ...)</option></select></div>
   <div id="bBar"><i></i></div>
   <div id="bStat"></div>
   <div id="bRows"></div>
@@ -327,7 +392,7 @@ input[type=range]{width:90px;accent-color:var(--accent)}
   <label for="prGroup">تجميع الورقة</label><select id="prGroup"><option value="type">حسب الأقسام (الكتاب كله مجمّع، من غير تكرار)</option><option value="page">حسب الصفحات، وكل صفحة مرتبة بالأقسام</option><option value="pageraw">حسب الصفحات بترتيبها الأصلي (مع العناوين بتاعتك)</option></select>
   <div id="prOrderBox"><label>ترتيب الأقسام — اختار اللي يتطبع ورتّبهم بالأسهم</label><div id="prOrder"></div>
   <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="prMerge"> ادمج der / die / das في قسم واحد اسمه "الأسماء"</label>
-  <label for="prWithin">الترتيب جوه كل قسم</label><select id="prWithin"><option value="az">أ ← ي (A–Z)</option><option value="appear">زي ظهورها في الكتاب</option></select></div>
+  <label for="prWithin">الترتيب جوه كل قسم</label><select id="prWithin"><option value="az">أ ← ي (A–Z)</option><option value="appear">زي ظهورها في الكتاب</option><option value="pl">حسب نهاية الجمع (الأسماء)</option></select></div>
   <div class="row"><label style="margin:0"><input type="checkbox" id="prEn" checked> الإنجليزي</label><label style="margin:0"><input type="checkbox" id="prAr" checked> العربي</label><label style="margin:0"><input type="checkbox" id="prCols" checked> عمودين في الورقة</label></div>
   <div id="prNote" style="margin-top:10px;font-size:12px;color:var(--muted)"></div>
   <div class="acts"><button class="btn primary" id="prGo" type="button">طباعة</button><button class="btn" id="prCancel" type="button">إلغاء</button></div>
@@ -810,48 +875,97 @@ function getDB(){
   return dbp;
 }
 async function dbDo(store, mode, fn){ const db = await getDB(); return new Promise((res,rej)=>{ const t=db.transaction(store,mode); const r=fn(t.objectStore(store)); t.oncomplete=()=>res(r&&r.result); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error); }); }
-async function saveBook(id, name, buf, size){
-  await dbDo('books','readwrite', st=>st.put({id, data:buf}));
-  await dbDo('meta','readwrite', st=>st.put({id, name, size, added:Date.now(), page:1}));
+async function tryPersist(){ try{ if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); }catch(e){} }
+async function saveBook(id, name, data, size){
+  const blob = (data instanceof Blob) ? data : new Blob([data], {type:'application/pdf'});   // stored as a Blob: lighter on memory than a huge ArrayBuffer
+  await dbDo('books','readwrite', st=>st.put({id, data:blob}));
+  try {
+    const old = await dbDo('meta','readonly', st=>st.get(id)).catch(()=>null);
+    await dbDo('meta','readwrite', st=>st.put(Object.assign({}, old||{}, {id, name: (old&&old.name)||name, size, added:(old&&old.added)||Date.now(), page:(old&&old.page)||1})));
+  } catch(e) { await dbDo('books','readwrite', st=>st.delete(id)).catch(()=>{}); throw e; }
+  const chk = await dbDo('books','readonly', st=>st.get(id)).catch(()=>null);   // make sure it really is there
+  if (!chk || !chk.data) { await dbDo('meta','readwrite', st=>st.delete(id)).catch(()=>{}); throw new Error('verify-failed'); }
+}
+async function saveErrText(e){
+  let sp=''; try{ const es=await navigator.storage.estimate(); sp=' (المستخدم '+Math.round((es.usage||0)/1048576)+' MB من '+Math.round((es.quota||0)/1048576)+' MB)'; }catch(x){}
+  const n=(e&&e.name)||''; if (/Quota/i.test(n)) return 'مساحة التخزين المسموحة للتطبيق خلصت'+sp+'. احذف كتاب من "كتبي" أو فضّي مساحة في الموبايل وجرّب تاني.';
+  return 'مقدرتش أحفظ الكتاب ('+(n||'خطأ')+(e&&e.message?': '+String(e.message).slice(0,60):'')+')'+sp+'. دوس "💾 احفظ الكتاب" تجرب تاني.';
+}
+let unsaved = null;      // {file,id} when the open book could not be stored
+async function tryCoverFromPage(id, pageProxy){ try{ const m=await dbDo('meta','readonly', st=>st.get(id)); if (!m || m.cover) return; const c = await coverFrom(pageProxy); if (c) await setMeta(id, {cover:c}); }catch(e){} }
+async function coverFrom(pg){
+  const v0=pg.getViewport({scale:1}), sc=240/v0.width, vp=pg.getViewport({scale:sc});
+  const cv=document.createElement('canvas'); cv.width=Math.round(vp.width); cv.height=Math.round(vp.height);
+  const ctx=cv.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,cv.width,cv.height);
+  await pg.render({canvasContext:ctx, viewport:vp}).promise; return cv.toDataURL('image/jpeg',0.72);
+}
+let coverBusy = false;
+async function makeMissingCovers(){
+  if (coverBusy) return; coverBusy = true;
+  try {
+    for (const b of (await listBooks())) {
+      if (b.cover || b.noCover || pdf) continue;            // never compete with a book that is being read
+      if (b.size > 250*1048576) { await setMeta(b.id,{noCover:1}); continue; }
+      let doc = null;
+      try {
+        const r = await dbDo('books','readonly', st=>st.get(b.id)); if (!r) continue;
+        const buf = (r.data instanceof Blob) ? await r.data.arrayBuffer() : r.data;
+        await ensurePdfjs(); if (pdf) break;
+        doc = await pdfjsLib.getDocument({ data: buf, disableFontFace:true, useSystemFonts:true }).promise;
+        const pg1 = await doc.getPage(1); const cover = await coverFrom(pg1);
+        let title=''; try{ const md=await doc.getMetadata(); title=(md&&md.info&&md.info.Title)||''; }catch(e){}
+        await setMeta(b.id, {cover, ptitle:title}); if (!pdf) renderLibCards();
+      } catch(e){ await setMeta(b.id,{noCover:1}); }
+      finally { try{ doc && doc.destroy(); }catch(e){} }
+    }
+  } finally { coverBusy = false; }
 }
 async function setMeta(id, patch){ try{ const m = await dbDo('meta','readonly', st=>st.get(id)); if (m) await dbDo('meta','readwrite', st=>st.put(Object.assign(m,patch))); }catch(e){} }
 async function listBooks(){ try{ return (await dbDo('meta','readonly', st=>st.getAll())) || []; }catch(e){ return []; } }
-async function renderLib(){
-  refreshBookSel();
+async function renderLib(){ refreshBookSel(); await renderLibCards(); setTimeout(()=>{ if (!pdf) makeMissingCovers(); }, 600); }
+async function renderLibCards(){
   const box = $('#lib'); const books = (await listBooks()).sort((a,b)=>b.added-a.added);
   box.innerHTML = '';
   if (!books.length) return;
-  const h = document.createElement('h2'); h.textContent = 'كتبك المحفوظة (بتفتح من غير نت)'; box.appendChild(h);
+  const h = document.createElement('h2'); h.textContent = 'كتبك المحفوظة — اضغط على الكتاب عشان تفتحه (بيشتغل من غير نت)'; box.appendChild(h);
+  const shelf = document.createElement('div'); shelf.className='shelf'; box.appendChild(shelf);
   for (const b of books) {
-    const row = document.createElement('div'); row.className='book';
-    const nm = document.createElement('div'); nm.className='nm'; nm.textContent = b.name;
+    const title = b.title || b.name.replace(/\.pdf$/i,'');
+    const c = document.createElement('div'); c.className='bk'; c.tabIndex=0; c.setAttribute('role','button'); c.setAttribute('aria-label','افتح '+title);
+    const cv = document.createElement('div'); cv.className='cv'; if (b.cover) { const im=document.createElement('img'); im.src=b.cover; im.alt=''; cv.appendChild(im); } else cv.textContent='📘';
+    const tt = document.createElement('div'); tt.className='tt'; tt.textContent = title; tt.title = b.name;
     const sm = document.createElement('small'); sm.textContent = (b.ready ? '✅ جاهز أوفلاين · ' : '')+(b.size/1048576).toFixed(1)+' MB · صفحة '+(b.page||1);
-    const o = document.createElement('button'); o.className='btn primary'; o.textContent='فتح'; o.onclick = () => openSaved(b.id);
-    const d = document.createElement('button'); d.className='btn'; d.textContent='حذف'; d.onclick = async () => { if (!confirm('تحذف "'+b.name+'" من الجهاز؟')) return; await dbDo('books','readwrite',st=>st.delete(b.id)); await dbDo('meta','readwrite',st=>st.delete(b.id)); renderLib(); };
-    row.append(nm, sm, o, d); box.appendChild(row);
+    const x = document.createElement('button'); x.type='button'; x.className='x'; x.textContent='✕'; x.title='حذف'; x.setAttribute('aria-label','حذف '+title);
+    x.onclick = async ev => { ev.stopPropagation(); if (!confirm('تحذف "'+title+'" من الجهاز؟')) return; await dbDo('books','readwrite',st=>st.delete(b.id)); await dbDo('meta','readwrite',st=>st.delete(b.id)); renderLib(); };
+    const ed = document.createElement('button'); ed.type='button'; ed.className='ed'; ed.textContent='✎'; ed.title='غيّر الاسم'; ed.setAttribute('aria-label','غيّر اسم '+title);
+    ed.onclick = async ev => { ev.stopPropagation(); const n = prompt('اسم الكتاب:', title); if (n && n.trim()) { await setMeta(b.id,{title:n.trim()}); renderLibCards(); } };
+    c.onclick = () => openSaved(b.id); c.onkeydown = ev => { if (ev.key==='Enter' || ev.key===' ') { ev.preventDefault(); openSaved(b.id); } };
+    c.append(cv, tt, sm, x, ed); shelf.appendChild(c);
   }
 }
 async function openSaved(id){
   try { loading(true,'بقرا الكتاب من جهازك…', 10); const r = await dbDo('books','readonly', st=>st.get(id)); const m = await dbDo('meta','readonly', st=>st.get(id));
     if (!r) { loading(false); return toast('الكتاب مش موجود'); }
-    await openBuffer(r.data, m.name, id, m.page||1);
+    await openBuffer((r.data instanceof Blob) ? await r.data.arrayBuffer() : r.data, m.title || m.name, id, m.page||1, m.name);
   } catch(e){ loading(false); toast('مقدرتش أفتح الكتاب المحفوظ'); }
 }
 function showLibrary(){
+  unsaved = null; $('#saveRetry').hidden = true;
   stopReading(); closePop(); if (typeof closeBank==='function') closeBank(); if (typeof noteOpen!=='undefined' && noteOpen) { noteOpen=false; $('#notePanel').hidden=true; }
   if (pdf) { try{ pdf.destroy(); }catch(e){} pdf=null; }
   pagesEl.innerHTML=''; pages=[]; renderedOrder=[]; curId=null;
   $('#empty').hidden=false; $('#cov').textContent=''; $('#txtCov').textContent=''; $('#bankCov').textContent=''; scan=null; $('#dlProg').firstElementChild.style.width='0'; bookWords=null; $('#navGrp').hidden=true; $('#zoomGrp').hidden=true; document.title='كتاب ألماني تفاعلي';
   renderLib(); scrollTo(0,0);
 }
-$('#libBtn').onclick = showLibrary;
+$('#libBtn').onclick = () => { if (unsaved && !confirm('الكتاب ده لسه ما اتحفظش على الجهاز. لو خرجت هتضطر تفتحه تاني. تخرج؟')) return; showLibrary(); };
+$('#saveRetry').onclick = async () => { if (!unsaved) { $('#saveRetry').hidden=true; return; } toast('بحاول أحفظ الكتاب…', 2500); const err = await trySaveFile(unsaved.file, unsaved.id); if (!err) { unsaved=null; $('#saveRetry').hidden=true; toast('الكتاب اتحفظ ✓'); refreshBookSel(); } else toast(await saveErrText(err), 12000); };
 async function openMany(files){
   if (!files.length) return;
   if (files.length===1) return openFile(files[0]);
   // several books: save all to the library, open the first
   for (let k=1;k<files.length;k++) {
     const f = files[k]; loading(true, 'بحفظ كتاب '+(k+1)+' من '+files.length+'…', Math.round(k/files.length*100));
-    try { await saveBook(f.name+'|'+f.size, f.name, await f.arrayBuffer(), f.size); } catch(e){ toast('مقدرتش أحفظ '+f.name, 4000); }
+    try { await saveBook(f.name+'|'+f.size, f.name, f, f.size); } catch(e){ toast('مقدرتش أحفظ '+f.name, 4000); }
   }
   loading(false);
   await openFile(files[0]);
@@ -863,21 +977,26 @@ async function refreshBookSel(){
   sel.hidden = books.length<2 || !pdf; if (curId) sel.value = curId;
 }
 $('#bookSel').onchange = () => { const id=$('#bookSel').value; if (id && id!==curId) openSaved(id); };
+async function trySaveFile(file, id){
+  await tryPersist(); let err=null;
+  for (let i=0;i<2;i++) { try { await saveBook(id, file.name, file, file.size); return null; } catch(e){ err=e; console.warn('save fail',e); await new Promise(r=>setTimeout(r,500)); } }
+  return err;
+}
 async function openFile(file){
   try {
     loading(true, 'بقرا الملف…', 5);
-    const buf = await file.arrayBuffer();
-    loading(true, 'بحفظ الكتاب على جهازك…', 20);
     const id = file.name+'|'+file.size;
-    try { await saveBook(id, file.name, buf, file.size); try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){} toast('الكتاب اتحفظ على جهازك'); }
-    catch(e){ console.warn(e); toast('مقدرتش أحفظ الكتاب للأوفلاين (المساحة أو الخصوصية)', 4000); }
+    loading(true, 'بحفظ الكتاب على جهازك…', 20);
+    const err = await trySaveFile(file, id);
+    if (!err) { unsaved = null; $('#saveRetry').hidden = true; toast('الكتاب اتحفظ على جهازك ✓ هتلاقيه في "كتبي"'); }
+    else { unsaved = { file, id }; $('#saveRetry').hidden = false; toast(await saveErrText(err), 12000); }
     loading(true, 'بجهّز الكتاب…', 40);
     const m = await dbDo('meta','readonly', st=>st.get(id)).catch(()=>null);
-    const copy = await file.arrayBuffer();
-    await openBuffer(copy, file.name, id, m && m.page || 1);
+    const buf = await file.arrayBuffer();
+    await openBuffer(buf, (m && m.title) || file.name, id, m && m.page || 1, file.name);
   } catch(e){ console.error(e); loading(false); toast('مقدرتش أفتح الملف — '+(e&&e.message||''), 5000); }
 }
-async function openBuffer(buf, name, id, startPage){
+async function openBuffer(buf, name, id, startPage, fileName){
   try {
     loading(true, 'بحمّل محرّك العرض…', 50);
     await ensurePdfjs();
@@ -895,6 +1014,7 @@ async function openBuffer(buf, name, id, startPage){
     $('#navGrp').hidden = false; $('#zoomGrp').hidden = false;
     $('#pageNo').max = pdf.numPages; $('#pageTot').textContent = '/ ' + pdf.numPages;
     const first = await pdf.getPage(1);
+    setTimeout(() => tryCoverFromPage(id, first), 3500);
     const v1 = first.getViewport({scale:1});
     for (let i=1;i<=pdf.numPages;i++){
       const el = document.createElement('div'); el.className='page'; el.dataset.n=i;
@@ -1666,8 +1786,18 @@ function renderBank(){
   if (q) list = list.filter(r => lc(r.de).includes(q) || lc(r.en||'').includes(q) || (r.ar||'').includes(q));
   if (bankSort==='az') list.sort((a,b)=>lc(a.de).localeCompare(lc(b.de),'de'));
   else if (bankSort==='type') list.sort((a,b)=> (CAT_ORDER[catOf(a)]-CAT_ORDER[catOf(b)]) || lc(a.de).localeCompare(lc(b.de),'de'));
+  else if (bankSort==='pl') {
+    const NN = ['der','die','das'], pk = r => (NN.includes(catOf(r)) && window.PLG) ? PLG.key(r.de, r.pl) : '';
+    list.sort((a,b)=> (CAT_ORDER[catOf(a)]-CAT_ORDER[catOf(b)]) || (pk(a)!==pk(b) ? PLG.cmp(pk(a),pk(b)) : 0) || lc(a.de).localeCompare(lc(b.de),'de'));
+    const out = []; let lc0 = null, lk = null;
+    list.forEach(r => { const c = catOf(r), k = pk(r);
+      if (c!==lc0 || k!==lk) { out.push({ type:'sep', label: NN.includes(c) ? c+' · '+PLG.label(k) : (CAT_NAME[c]||c) }); lc0=c; lk=k; }
+      out.push(r); });
+    list = out;
+  }
   const mkRow = r => {
     const row = document.createElement('div');
+    if (r.type==='sep') { row.className='bsep'; row.textContent=r.label; row.style.cssText='padding:4px 10px;margin:8px 0 2px;font-weight:700;font-size:12px;background:rgba(127,127,127,.22);border-radius:6px;direction:rtl'; box.appendChild(row); return; }
     const mk = (cls, val, ph) => { const i=document.createElement('input'); i.className=cls; i.value=val||''; i.placeholder=ph||''; i.spellcheck=false; return i; };
     const dl = document.createElement('button'); dl.type='button'; dl.textContent='🗑'; dl.title='مسح'; dl.onclick = () => { removeRow(r); saveBankSoon(); renderBank(); };
     if (r.type==='h') {
@@ -1923,7 +2053,11 @@ function sectionsFor(rowsArr, merge, within){
   const order = []; let nounPlaced = false;
   printOrder.forEach(k => { if (printOff.has(k)) return; if (merge && nounKeys.includes(k)) { if (!nounPlaced) { order.push('N'); nounPlaced = true; } } else order.push(k); });
   const secs = [];
-  order.forEach(k => { let arr = bucket[k]; if (!arr || !arr.length) return; arr = arr.slice(); if (within==='az') arr.sort((a,b)=>lc(a.de).localeCompare(lc(b.de),'de')); secs.push({ key:k, label: k==='N' ? 'الأسماء' : CAT_NAME[k], rows:arr }); });
+  order.forEach(k => { let arr = bucket[k]; if (!arr || !arr.length) return; arr = arr.slice(); if (within==='az') arr.sort((a,b)=>lc(a.de).localeCompare(lc(b.de),'de'));
+    else if (within==='pl' && window.PLG && arr.some(r=>nounKeys.includes(catOf(r)))) { const pk = r => nounKeys.includes(catOf(r)) ? PLG.key(r.de, r.pl) : '', ar = r => nounKeys.indexOf(catOf(r));
+      arr.sort((a,b)=> (ar(a)-ar(b)) || PLG.cmp(pk(a),pk(b)) || lc(a.de).localeCompare(lc(b.de),'de')); const o2=[]; let la=null, lk2=null;
+      arr.forEach(r => { const a=catOf(r), k=pk(r); if (nounKeys.includes(a) && (a!==la || k!==lk2)) { o2.push({ type:'sub', label:a+' · '+PLG.label(k) }); la=a; lk2=k; } o2.push(r); }); arr=o2; }
+    secs.push({ key:k, label: k==='N' ? 'الأسماء' : CAT_NAME[k], rows:arr }); });
   return secs;
 }
 $('#prGo').onclick = async () => {
@@ -1937,9 +2071,9 @@ $('#prGo').onclick = async () => {
   const cols2 = $('#prCols').checked;
   const tpl = '30px minmax(0,1.4fr)'+(wEn?' minmax(0,1fr)':'')+(wAr?' minmax(0,1fr)':'');
   // one compact line per word:  der | Autor (-en) | author | مؤلف
-  const rowHtml = r => { const cat = catOf(r), pl = r.kind==='n' && r.pl ? ' <i>('+esc(r.pl)+')</i>' : '';
+  const rowHtml = r => { if (r.type==='sub') return '<div class="hh">'+esc(r.label)+'</div>'; const cat = catOf(r), pl = r.kind==='n' && r.pl ? ' <i>('+esc(r.pl)+')</i>' : '';
     return '<div class="r'+(['der','die','das'].includes(cat)?' k-'+cat:'')+'"><span class="a">'+esc(r.kind==='v' ? '' : (r.art||''))+'</span><span class="d">'+esc(r.de)+pl+'</span>'+(wEn?'<span class="e">'+esc(r.en)+'</span>':'')+(wAr?'<span class="ar">'+esc(r.ar)+'</span>':'')+'</div>'; };
-  const secHtml = (sec, small) => { const tg = small ? 'h3' : 'h2'; return '<'+tg+' class="c-'+sec.key+'">'+esc(sec.label)+' ('+sec.rows.length+')</'+tg+'>'+sec.rows.map(rowHtml).join(''); };
+  const secHtml = (sec, small) => { const tg = small ? 'h3' : 'h2'; return '<'+tg+' class="c-'+sec.key+'">'+esc(sec.label)+' ('+sec.rows.filter(x=>x.type!=='sub').length+')</'+tg+'>'+sec.rows.map(rowHtml).join(''); };
   let body = '';
   if (group==='pageraw') {
     recs.forEach(({n, rows}) => { body += '<h2>صفحة '+n+'</h2>'+noteHtml(n)+rows.filter(r=>r.type==='h' || !printOff.has(catOf(r))).map(r => r.type==='h' ? '<div class="hh">'+esc(r.de)+'</div>' : rowHtml(r)).join(''); });

@@ -1,7 +1,62 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8"><meta name="referrer" content="no-referrer">
+<meta charset="UTF-8"><script>/* PLG: groups German nouns by the way their plural is formed (-e, ¨e, -en, -er, -n, -s ...) */
+window.PLG = (function(){
+  const UM={ä:'a',ö:'o',ü:'u',Ä:'A',Ö:'O',Ü:'U'};
+  const fold=s=>s.replace(/[äöüÄÖÜ]/g,c=>UM[c]);
+  const ORDER=['-','¨','-e','¨e','-er','¨er','-n','-en','-nen','-s','-se'];
+  function fromFull(sg,pl){
+    sg=String(sg||'').trim(); pl=String(pl||'').trim().replace(/^die\s+/i,'');
+    if(!pl||/^[—–-]+$/.test(pl)||pl==='؟') return '?';
+    if(/جمع فقط|nur plural/i.test(pl)) return 'pl-only';
+    if(pl.toLowerCase()===sg.toLowerCase()) return '-';
+    const a=fold(sg).toLowerCase(), b=fold(pl).toLowerCase(); let k=0;
+    while(k<a.length&&k<b.length&&a[k]===b[k]) k++;
+    if(k<2) return 'other';
+    const um = sg.slice(0,k).toLowerCase()!==pl.slice(0,k).toLowerCase();
+    const sgRem=sg.slice(k), plRem=pl.slice(k);
+    let lab=(um?'¨':'-');
+    if(sgRem) lab = (um?'¨':'') + '-'+sgRem+'→'+plRem;
+    else lab += plRem;
+    return lab;
+  }
+  function fromEnding(e){
+    e=String(e||'').trim();
+    if(!e||e==='?'||e==='؟') return '?';
+    if(/^pl\.?$/i.test(e)||/جمع فقط/.test(e)) return 'pl-only';
+    e=e.split(/\s*[\/,]\s*/)[0].trim();
+    if(e==='—'||e==='–') return '?';
+    if(e==='-') return '-';
+    e=e.replace(/¨-/g,'¨').replace(/¨\s*-/g,'¨');
+    return e||'?';
+  }
+  /* sg = singular, p = plural as typed (either an ending like "-e" / "¨er" or a whole word) */
+  function key(sg,p){
+    p=String(p||'').trim();
+    if(!p) return '?';
+    if(/^(die\s+)?[A-ZÄÖÜ]/.test(p) || /^[a-zäöüß]{3,}$/i.test(p)&&!/^[-¨]/.test(p)) return fromFull(sg,p);
+    return fromEnding(p);
+  }
+  const rank=k=>{ const i=ORDER.indexOf(k); if(i>=0) return i; if(k==='pl-only') return 1000; if(k==='?') return 1001; if(k==='other') return 999; return 100; };
+  const cmp=(a,b)=>rank(a)-rank(b)||a.localeCompare(b,'de');
+  function label(k){
+    if(k==='-') return 'الجمع زي المفرد (بدون إضافة)';
+    if(k==='¨') return '¨ تغيير حرف فقط (Vater → Väter)';
+    if(k==='?') return 'الجمع غير مكتوب';
+    if(k==='pl-only') return 'جمع فقط';
+    if(k==='other') return 'أشكال أخرى';
+    return 'الجمع: '+k;
+  }
+  /* items: array; get(item) -> {sg, p}; returns [{key,label,items}] sorted */
+  function group(items,get,secondary){
+    const m=new Map();
+    for(const it of items){ const {sg,p}=get(it); const k=key(sg,p); if(!m.has(k)) m.set(k,[]); m.get(k).push(it); }
+    return [...m.keys()].sort(cmp).map(k=>({key:k,label:label(k),items:secondary?m.get(k).sort(secondary):m.get(k)}));
+  }
+  return {key,label,group,cmp,rank,fromFull,fromEnding};
+})();
+</script><meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>German Vocabulary - 3 Display Modes + Speed Drill</title>
 <style>
@@ -333,6 +388,7 @@
   }
   .col-item:hover { background: #f3f4f6; transform: translateX(2px); }
   .col-item .w-de { font-weight: bold; color: #1e3c72; font-size: 1.02em; }
+  .pl-h { margin: 8px 0 3px; padding: 2px 6px; font-size: .78rem; font-weight: 800; text-align: center; border: 1px dashed #94a3b8; border-radius: 8px; color: #475569; background: rgba(148,163,184,.12); }
   .col-item .w-plural { display: block; font-size: 0.92em; color: #059669; margin-top: 2px; font-weight: 700; }
   .col-item .w-tr { display: block; font-size: 0.92em; color: #059669; margin-top: 2px; }
   .col-item .w-ar { display: block; font-size: 1.3em; color: #b45309; direction: rtl; text-align: right; margin-top: 3px; font-weight: 700; line-height: 1.4; }
@@ -615,6 +671,7 @@
     <button class="mode-btn" id="modeBtnThree" onclick="setViewMode('three-col')">🎨 3 أعمدة</button>
     <button class="mode-btn mode-conv" id="modeBtnConv" onclick="setViewMode('conversation')">💬 محادثات</button>
     <button class="mode-btn mode-conv" id="convColsBtn" type="button" hidden>▤ الأعمدة: 1</button>
+    <button class="mode-btn" id="plBtn" type="button" onclick="togglePl()">🧩 ترتيب بنهاية الجمع: مطفي</button>
   </div>
 
   <div class="projects-panel">
@@ -919,6 +976,11 @@ let currentProjectId = null;
 let currentWords = [];
 let currentConversations = [];
 let sortEnabled = false;
+let plGroupOn = false; try { plGroupOn = localStorage.getItem('talk.plg')==='1'; } catch(e) {}
+function updatePlBtn(){ const b=document.getElementById('plBtn'); if(!b) return; b.textContent='🧩 ترتيب بنهاية الجمع: '+(plGroupOn?'شغّال':'مطفي'); b.classList.toggle('active', plGroupOn); b.hidden = (viewMode==='conversation'); }
+function togglePl(){ plGroupOn=!plGroupOn; try{ localStorage.setItem('talk.plg', plGroupOn?'1':'0'); }catch(e){} updatePlBtn(); renderTable(); toast(plGroupOn?'🧩 الكلمات مجمّعة حسب نهاية الجمع':'رجعت الترتيب العادي'); }
+const plSub = (a,b)=>String(a.german).localeCompare(String(b.german),'de');
+function plBlocks(arr, render){ if(!plGroupOn||!window.PLG) return render(arr); return PLG.group(arr,w=>({sg:w.german,p:w.plural}),plSub).map(g=>`<div class="pl-h">${g.label} (${g.items.length})</div>`+render(g.items)).join(''); }
 let isPlaying = false;
 let autoSaveEnabled = true;
 let viewMode = 'two-col';
@@ -1874,6 +1936,7 @@ function updateRangeInfo() {
 });
 
 function renderTable() {
+  try { updatePlBtn(); } catch(e) {}
   const container = document.getElementById('resultsContainer');
   const empty = document.getElementById('emptyState');
 
@@ -1896,7 +1959,7 @@ function renderTable() {
   } else if (viewMode === 'three-col') {
     container.innerHTML = renderThreeCol();
   } else {
-    if (!sortEnabled) {
+    if (!sortEnabled && !plGroupOn) {
       let html = `<div class="section-header others">📋 كل الكلمات (${currentWords.length})</div>`;
       html += renderGroupTable(currentWords);
       container.innerHTML = html;
@@ -1910,9 +1973,9 @@ function renderTable() {
         else groups.none.push(w);
       }
       let html = '';
-      if (groups.der.length > 0) { html += `<div class="section-header der">♂ der — مذكر (${groups.der.length})</div>`; html += renderGroupTable(groups.der); }
-      if (groups.die.length > 0) { html += `<div class="section-header die">♀ die — مؤنث (${groups.die.length})</div>`; html += renderGroupTable(groups.die); }
-      if (groups.das.length > 0) { html += `<div class="section-header das">⚪ das — محايد (${groups.das.length})</div>`; html += renderGroupTable(groups.das); }
+      if (groups.der.length > 0) { html += `<div class="section-header der">♂ der — مذكر (${groups.der.length})</div>`; html += plBlocks(groups.der, renderGroupTable); }
+      if (groups.die.length > 0) { html += `<div class="section-header die">♀ die — مؤنث (${groups.die.length})</div>`; html += plBlocks(groups.die, renderGroupTable); }
+      if (groups.das.length > 0) { html += `<div class="section-header das">⚪ das — محايد (${groups.das.length})</div>`; html += plBlocks(groups.das, renderGroupTable); }
       if (groups.verb.length > 0) { html += `<div class="section-header verbs">🔧 أفعال (${groups.verb.length})</div>`; html += renderGroupTable(groups.verb); }
       if (groups.none.length > 0) { html += `<div class="section-header others">📝 أخرى (${groups.none.length})</div>`; html += renderGroupTable(groups.none); }
       container.innerHTML = html;
@@ -2039,20 +2102,22 @@ function renderThreeCol() {
   }
 
   const makeCol = (title, arr, cls) => {
+    const isArt = /der-col|die-col|das-col/.test(cls);
     if (arr.length === 0) {
       return `<div class="col-box ${cls}" style="opacity:0.45;"><div class="col-box-header">${title} (0)</div><div style="text-align:center;font-size:0.75em;color:#94a3b8;padding:10px;">—</div></div>`;
     }
     let html = `<div class="col-box ${cls}"><div class="col-box-header">${title} (${arr.length})</div>`;
-    for (const w of arr) {
+    const colItem = w => {
       const idx = currentWords.indexOf(w);
       const pluralLine = w.pluralFull ? `<span class="w-plural">جمع: ${w.pluralFull}</span>` : '';
-      html += `<div class="col-item" data-i="${idx}" title="اضغط للنطق">
+      return `<div class="col-item" data-i="${idx}" title="اضغط للنطق">
         <span class="w-de">${w.article ? w.article + ' ' : ''}${w.german}</span>
         ${pluralLine}
         <span class="w-tr">${w.english || ''}</span>
         <span class="w-ar">${w.arabic || ''}</span>
       </div>`;
-    }
+    };
+    html += isArt ? plBlocks(arr, a => a.map(colItem).join('')) : arr.map(colItem).join('');
     html += `</div>`;
     return html;
   };

@@ -12,7 +12,7 @@ button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visi
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 10px}
 .stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-size:.8rem;color:var(--mut)}
 .stats b{color:var(--ink)}
-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px}
 nav button{flex:1;min-width:0;padding:8px 2px;border-radius:10px;border:1px solid var(--line);background:transparent;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 nav button.on{background:var(--acc);border-color:var(--acc);color:#1b0e02;font-weight:700}
 main{padding:12px;max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
@@ -50,7 +50,7 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:.85rem;color:var(--
 #toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#fff;color:#111;padding:9px 16px;border-radius:99px;z-index:20;font-size:.9rem;max-width:90vw}
 </style></head><body>
 <header><div class="stats" id="stats" role="status"></div>
-<nav id="nav"><button data-t="today">📅 النهارده</button><button data-t="lib">📚 العبارات</button><button data-t="rev">🔁 مراجعة</button><button data-t="dlg">💬 محادثات</button><button data-t="find">🔎 ابحث</button><button data-t="mine">➕ عباراتي</button></nav></header>
+<nav id="nav"><button data-t="today">📅 النهارده</button><button data-t="lib">📚 العبارات</button><button data-t="rev">🔁 مراجعة</button><button data-t="dlg">💬 محادثات</button><button data-t="find">🔎 ابحث</button><button data-t="story">📖 قصص</button><button data-t="mine">➕ عباراتي</button></nav></header>
 <main id="m"></main><div id="toast" hidden role="status"></div>
 <script>
 const RAW=`What's up?|إيه الأخبار؟ / عامل إيه؟ (تحية بين الأصحاب)|Hey Sam! What's up? Not much, just chilling.|d|B1|Was geht? / Na, was gibt's?|Hey Sam! Was geht? Nicht viel, ich chille nur.
@@ -377,7 +377,7 @@ const m=$('#m');
 function deLine(x){return x.de?`<div class="en" lang="de" style="font-size:1.05rem;color:#ffd54a">🇩🇪 ${esc(x.de)} <button class="ib" data-a="sayde" aria-label="اسمع بالألماني">🔊</button></div>`:`<div class="tag">🇩🇪 الترجمة الألمانية هتتضاف أول ما تتصل بالنت</div>`}
 function dexLine(x,at='data-a="saydex"'){return x.dex?`<div class="ex" lang="de" style="color:#d9b94a">🇩🇪 ${esc(x.dex)} <button class="ib" ${at} aria-label="اسمع المثال بالألماني" style="min-height:26px;padding:0 6px">🔊</button></div>`:''}
 function cardHtml(x,extra=''){const c=CATS[x.cat]||['',"#6fa8ff"];const p=S.prog[x.id];return `<article class="card" style="--c:${c[1]}" data-id="${x.id}"><div class="top"><div class="en" lang="en">${esc(x.en)}</div><button class="ib" data-a="say" aria-label="اسمع">🔊</button></div><div class="ar" style="white-space:pre-line">${esc(x.ar)}</div>${deLine(x)}${x.ex?`<div class="ex" lang="en">${esc(x.ex)} <button class="ib" data-a="sayex" aria-label="اسمع المثال" style="min-height:26px;padding:0 6px">🔊</button></div>`:''}${dexLine(x)}<div class="row"><span class="tag">${c[0]} · ${x.lvl}</span><span style="flex:1"></span>${p?`<span class="tag">في المراجعة ✓ (مستوى ${p.b})</span>`:`<button class="btn sm pri" data-a="add">＋ للمراجعة</button>`}${extra}</div></article>`}
-function render(){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));stopSpeak();({today:vToday,lib:vLib,rev:vRev,dlg:vDlg,find:vFind,mine:vMine})[tab]();stats()}
+function render(){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));stopSpeak();({today:vToday,lib:vLib,rev:vRev,dlg:vDlg,find:vFind,story:vStory,mine:vMine})[tab]();stats()}
 function ensureToday(add=0){if(S.day.d!==today()){S.day={d:today(),ids:[]};add=add||S.set.per}
  if(add){const have=new Set(S.day.ids);const pool=all().filter(x=>!S.prog[x.id]&&!have.has(x.id)&&lvlOk(x));for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}S.day.ids.push(...pool.slice(0,add).map(x=>x.id));if(!pool.length)toast('خلصت عبارات المستوى ده. غيّر المستوى أو ضيف عبارات جديدة من «عباراتي».',5000)}save()}
 function vToday(){ensureToday();const items=S.day.ids.map(byId).filter(Boolean);const left=items.filter(x=>!S.prog[x.id]).length;
@@ -418,7 +418,7 @@ async function jget(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status)
 async function tr(t,l){try{const j=await jget('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl='+l+'&dt=t&q='+encodeURIComponent(t));return j[0].map(z=>z[0]).join('').trim()}catch(e){}return ''}
 async function toDe(t){return tr(t,'de')}
 let fillBusy=false;
-async function fillDe(){if(fillBusy||!navigator.onLine)return;fillBusy=true;let ch=0;try{for(const x of S.custom){if(!x.de){const g=await toDe(x.en);if(g){x.de=g;ch++}}if(x.ex&&!x.dex){const g=await toDe(x.ex);if(g){x.dex=g;ch++}}}}catch(e){}fillBusy=false;if(ch){save();if(tab!=='rev'&&tab!=='dlg'&&tab!=='find')render()}}
+async function fillDe(){if(fillBusy||!navigator.onLine)return;fillBusy=true;let ch=0;try{for(const x of S.custom){if(!x.de){const g=await toDe(x.en);if(g){x.de=g;ch++}}if(/^\(الترجمة هتتكمل/.test(x.ar||'')){const g=await tr(x.en,'ar');if(g){x.ar=g;ch++}}if(x.ex&&!x.dex){const g=await toDe(x.ex);if(g){x.dex=g;ch++}}}}catch(e){}fillBusy=false;if(ch){save();if(tab!=='rev'&&tab!=='dlg'&&tab!=='find')render()}}
 async function toAr(t){try{const j=await jget('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ar&dt=t&q='+encodeURIComponent(t));return j[0].map(z=>z[0]).join('').trim()}catch(e){}
  try{const j=await jget('https://api.mymemory.translated.net/get?langpair=en|ar&q='+encodeURIComponent(t));return (j.responseData.translatedText||'').trim()}catch(e){return ''}}
 async function fetchOnline(cat,n,say){
@@ -452,6 +452,131 @@ async function doFind(){const q=$('#fq').value.trim();if(!q)return;sq=q;sres=[];
  try{const o=await jget('https://en.wiktionary.org/w/api.php?action=opensearch&search='+encodeURIComponent(q)+'&limit=8&namespace=0&format=json&origin=*');let ts=(o[1]||[]).filter(x=>x.length<60);if(!ts.length)ts=[q];
   const out=await Promise.all(ts.map(x=>lookup(x).catch(()=>null)));sres=out.filter(Boolean);paintF(sres.length?'':'ملقتش نتايج على النت. جرّب كلمة تانية.')}
  catch(e){paintF('حصلت مشكلة في الاتصال. جرّب تاني.')}}
+/* ================= stories: PDF / text / web, tap a word to translate ================= */
+const BUILTIN=[
+{id:'bi:1',title:'The Tortoise and the Hare',lvl:'A2',paras:[
+"A hare once laughed at a tortoise because he walked so slowly. \"I can run much faster than you,\" said the hare. \"Let's have a race and see.\"",
+"The tortoise agreed. A fox drew the starting line, and the animals gathered to watch. When the fox shouted \"Go!\", the hare ran far ahead in a few seconds.",
+"Soon the hare looked back and could not even see the tortoise. \"I have plenty of time,\" he thought. \"I'll take a short nap under this tree.\" And he fell fast asleep.",
+"The tortoise kept walking, slowly but steadily. He did not stop once. When the hare finally woke up, the tortoise was almost at the finish line. The hare ran as fast as he could, but it was too late.",
+"The tortoise won the race. \"Slow and steady wins the race,\" he said with a smile."]},
+{id:'bi:2',title:'A Lost Wallet',lvl:'B1',paras:[
+"On Friday afternoon, Maya was waiting for the bus when she noticed a brown wallet on the bench. She looked around, but nobody seemed to be looking for it.",
+"Inside, she found some cash, a few credit cards and a driver's license. The man in the photo was called Daniel Brooks. \"He must be freaking out right now,\" she thought.",
+"Maya didn't want to just keep it, so she took it to the coffee shop next door and asked the barista to call the number on a business card inside. Twenty minutes later, a breathless man ran through the door.",
+"\"That's mine! I can't believe it,\" he said. \"I've been retracing my steps for an hour. How can I ever thank you?\" Maya shrugged. \"No worries. Just pay it forward.\"",
+"Daniel insisted on buying her a latte. They ended up chatting for an hour, and by the time Maya's bus came, they had exchanged phone numbers."]},
+{id:'bi:3',title:'The Job Interview',lvl:'B2',paras:[
+"Sam had been preparing for the interview all week. He had researched the company, rehearsed his answers in front of the mirror and picked out his best suit. Still, as he sat in the waiting room, his palms were sweating.",
+"\"Come on in,\" said the hiring manager, shaking his hand firmly. \"Tell me a little about yourself.\" Sam took a deep breath. He explained that he had spent five years in marketing and that he was passionate about turning data into good decisions.",
+"Then came the tricky question: \"What would you say is your biggest weakness?\" Sam hesitated. Rather than give a polished answer, he admitted that he sometimes took on more than he could chew. \"But I've learned to prioritize,\" he added, \"and to ask for help early.\"",
+"The manager nodded and scribbled a note. By the end of the hour, the atmosphere had relaxed. \"We'll be in touch by the end of the week,\" she said. Sam left the building feeling cautiously optimistic. On the bus home, he decided to treat himself to a slice of pizza whatever the result."]}];
+const SD={db:null,open(){return this.db||(this.db=new Promise(res=>{try{const r=indexedDB.open('eng-stories',1);r.onupgradeneeded=()=>r.result.createObjectStore('stories',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}}))},
+ async tx(mode,fn){const d=await this.open();if(!d)throw new Error('no-db');return new Promise((res,rej)=>{const t=d.transaction('stories',mode),q=fn(t.objectStore('stories'));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error)})},
+ all(){return this.tx('readonly',s=>s.getAll()).catch(()=>[])},get(id){return this.tx('readonly',s=>s.get(id))},put(o){return this.tx('readwrite',s=>s.put(o))},del(id){return this.tx('readwrite',s=>s.delete(id))}};
+let ST={cur:null,page:0,fs:1.15,add:'',list:[],busy:'',cancel:false,reading:0,w:null};
+try{ST.fs=+localStorage.getItem('eng.fs')||1.15}catch(e){}
+const TCK='eng.tc';let TC={};try{TC=JSON.parse(localStorage.getItem(TCK)||'{}')}catch(e){}
+let tcT=null;function tcSave(){clearTimeout(tcT);tcT=setTimeout(()=>{try{const k=Object.keys(TC);if(k.length>6000)k.slice(0,k.length-5000).forEach(x=>delete TC[x]);localStorage.setItem(TCK,JSON.stringify(TC))}catch(e){}},800)}
+async function trc(t,l){const k=l+'|'+t.toLowerCase();if(TC[k])return TC[k];if(!navigator.onLine)return '';const r=await tr(t,l);if(r){TC[k]=r;tcSave()}return r}
+function toParas(text){text=String(text||'').replace(/\r\n?/g,'\n').replace(/­/g,'').replace(/-\n(?=[a-z])/g,'');let a=text.split(/\n\s*\n+/).map(x=>x.replace(/\s*\n\s*/g,' ').replace(/[ \t]+/g,' ').trim()).filter(Boolean);
+ if(a.length<=1&&text.length>600){a=text.split(/\n+/).map(x=>x.trim()).filter(Boolean)}
+ const out=[];for(const p of a){if(p.length<=1400){out.push(p);continue}const ss=p.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g)||[p];let cur='';for(const s of ss){if((cur+s).length>1000&&cur){out.push(cur.trim());cur=''}cur+=s}if(cur.trim())out.push(cur.trim())}return out}
+function pagesOf(paras){const pg=[];let cur=[],n=0;for(const p of paras){if(n>2600&&cur.length){pg.push(cur);cur=[];n=0}cur.push(p);n+=p.length}if(cur.length)pg.push(cur);return pg.length?pg:[[]]}
+async function stList(){ST.list=await SD.all();ST.list.sort((a,b)=>b.added-a.added)}
+function vStory(){ if(ST.cur){return stReader()} stView() }
+async function stView(){await stList();if(tab!=='story'||ST.cur)return;
+ const add=ST.add;
+ m.innerHTML=`<p class="note">ارفع PDF أو ملف نص، أو الصق قصة، أو حمّل من النت. بعد كده اضغط على أي كلمة في القصة: بتتنطق وتتترجم عربي وألماني، وتقدر تضيفها لعباراتك.</p>
+ <div class="row"><label class="btn pri">📄 ارفع PDF أو نص<input type="file" id="stf" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden></label><button class="btn" data-st="paste">✍️ الصق نص</button><button class="btn" data-st="web">🌐 من النت</button></div>
+ <p class="note" id="stmsg" role="status">${esc(ST.busy)}</p>
+ ${add==='paste'?`<div class="card"><label class="f">اسم القصة<input type="text" id="ptt" dir="ltr"></label><label class="f">النص<textarea id="ptx" rows="7" dir="ltr"></textarea></label><button class="btn pri" data-st="psave">حفظ القصة</button></div>`:''}
+ ${add==='web'?`<div class="card"><label class="f">المصدر<select id="wsrc"><option value="simple">ويكيبيديا المبسّطة (إنجليزي سهل، مواضيع كتير)</option><option value="wikisource">ويكي مصدر (قصص وكتب قديمة، domain عام)</option><option value="url">رابط صفحة (لو الموقع بيسمح)</option></select></label><div class="row"><input type="search" id="wq" class="grow" dir="ltr" placeholder="اكتب اسم القصة أو الموضوع، أو الصق الرابط"><button class="btn pri" data-st="wgo">🔎 دوّر</button></div><div id="wres"></div></div>`:''}
+ <b>قصصك</b>
+ ${ST.list.concat(BUILTIN.map(b=>({...b,added:0,builtin:1}))).map(s=>`<article class="card" data-sid="${esc(s.id)}"><div class="top"><div class="en" style="font-size:1.05rem">${esc(s.title)}</div><span class="tag">${s.builtin?s.lvl+' · جاهزة':Math.round(s.paras.join(' ').split(/\s+/).length/100)/10+'k كلمة'}</span></div><div class="row"><button class="btn sm pri" data-st="open">📖 اقرأ</button>${s.builtin?'':'<button class="btn sm" data-st="del">🗑 مسح</button>'}${(!s.builtin&&s.page)?`<span class="tag">وقفت عند صفحة ${s.page+1}</span>`:''}</div></article>`).join('')}`;
+ const f=$('#stf');if(f)f.onchange=()=>{const x=f.files[0];f.value='';if(x)importFile(x)}}
+function stMsg(t){ST.busy=t;const e=$('#stmsg');if(e)e.textContent=t}
+async function stSave(title,paras,src){if(!paras.length)throw new Error('empty');const o={id:'s'+Date.now().toString(36),title:title||'قصة',paras,added:Date.now(),page:0,src:src||''};await SD.put(o);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}return o}
+async function importFile(file){
+ try{ST.cancel=false;stMsg('بقرا الملف…');const nm=file.name.replace(/\.[^.]+$/,'');
+  if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){const paras=await pdfParas(file);if(!paras.length)throw new Error('empty');const o=await stSave(nm,paras,'pdf');stMsg('اتحفظت القصة ✓ ('+paras.length+' فقرة)');ST.cur=o;ST.page=0;vStory();return}
+  const txt=await file.text();const paras=toParas(txt);const o=await stSave(nm,paras,'txt');stMsg('اتحفظت القصة ✓');ST.cur=o;ST.page=0;vStory()
+ }catch(e){stMsg(e&&e.message==='empty'?'مقدرتش ألاقي نص في الملف.':'حصلت مشكلة وأنا بقرا الملف. جرّب ملف تاني.')}}
+/* pdf.js is borrowed from the book app that ships in the same package */
+let PDFJS=null;
+async function getBuchText(){try{const el=parent.document.getElementById('src-buch');if(el){const bin=atob(el.textContent.trim()),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u)}}catch(e){}const r=await fetch('buch.html');if(!r.ok)throw new Error('no-buch');return r.text()}
+async function loadPdfjs(){if(PDFJS)return PDFJS;const t=await getBuchText();const g=id=>{const x=t.match(new RegExp('<scr'+'ipt id="'+id+'" type="application/octet-stream">([^<]*)</scr'+'ipt>'));return x&&x[1].trim()};
+ const blob=b=>{const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:'text/javascript'}))};
+ const a=g('lib-main'),w=g('lib-worker');if(!a||!w)throw new Error('no-pdfjs');const mod=await import(blob(a));mod.GlobalWorkerOptions.workerSrc=blob(w);PDFJS=mod;return mod}
+async function pdfParas(file){
+ const lib=await loadPdfjs();const buf=await file.arrayBuffer();const doc=await lib.getDocument({data:buf,disableFontFace:true,useSystemFonts:true}).promise;const N=doc.numPages;let texts=[],chars=0;
+ for(let p=1;p<=N;p++){if(ST.cancel)break;stMsg('بقرا صفحة '+p+' من '+N+'…');const pg=await doc.getPage(p),tc=await pg.getTextContent();let lines=[],cur='',lastY=null,lh=0;
+  for(const it of tc.items){if(!it.str&&!it.hasEOL)continue;const y=it.transform?it.transform[5]:0;if(lastY!==null&&Math.abs(y-lastY)>2){lines.push({t:cur.trim(),gap:lastY-y});cur=''}cur+=it.str;lastY=y}if(cur.trim())lines.push({t:cur.trim(),gap:0});
+  const hs=lines.map(l=>Math.abs(l.gap)).filter(x=>x>0).sort((a,b)=>a-b);lh=hs.length?hs[Math.floor(hs.length/2)]:12;let txt='';
+  for(const l of lines){txt+=l.t+((Math.abs(l.gap)>lh*1.55)?'\n\n':'\n')}texts.push(txt);chars+=txt.length;if(p===Math.min(N,3)&&chars<60)break}
+ if(chars<60){ const ok=confirm('الـPDF ده شكله صور (سكان) من غير نص. أقراه بالـOCR؟ بياخد وقت ومحتاج نت أول مرة. أقصى '+Math.min(N,150)+' صفحة.');if(!ok){try{doc.destroy()}catch(e){}return[]}
+  texts=await ocrDoc(doc,Math.min(N,150))}
+ try{doc.destroy()}catch(e){}return toParas(texts.join('\n\n'))}
+async function ocrDoc(doc,N){
+ await new Promise((res,rej)=>{if(window.Tesseract)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=res;s.onerror=()=>rej(new Error('ocr'));document.head.appendChild(s)});
+ let w;try{w=await Tesseract.createWorker('eng',1,{langPath:'https://tessdata.projectnaptha.com/4.0.0_fast'})}catch(e){w=await Tesseract.createWorker('eng')}
+ const out=[];try{for(let p=1;p<=N&&!ST.cancel;p++){stMsg('OCR صفحة '+p+' من '+N+' (اضغط «إيقاف» لو عايز تكتفي بالموجود)…');const pg=await doc.getPage(p),vp=pg.getViewport({scale:2});const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;const r=await w.recognize(cv);out.push(r.data.text||'')}}finally{try{await w.terminate()}catch(e){}}
+ return out}
+/* web */
+const WH={simple:'simple.wikipedia.org',wikisource:'en.wikisource.org'};
+async function webSearch(){const src=$('#wsrc').value,q=$('#wq').value.trim(),box=$('#wres');if(!q)return;if(!navigator.onLine){box.innerHTML='<p class="note">مفيش نت دلوقتي.</p>';return}box.innerHTML='<p class="note">بدوّر…</p>';
+ try{if(src==='url'){box.innerHTML='<p class="note">بجيب الصفحة…</p>';const r=await fetch(q);const ct=r.headers.get('content-type')||'';let t=await r.text();if(/html/i.test(ct)||/^\s*</.test(t)){const d=new DOMParser().parseFromString(t,'text/html');d.querySelectorAll('script,style,nav,header,footer,aside,form,noscript').forEach(x=>x.remove());const ps=[...d.querySelectorAll('article p,main p,p')].map(x=>x.textContent.trim()).filter(x=>x.length>30);t=ps.join('\n\n')||d.body.textContent}const paras=toParas(t);if(paras.join('').length<200)throw new Error('short');const o=await stSave((new URL(q)).hostname,paras,'url');ST.add='';ST.cur=o;ST.page=0;vStory();return}
+  const j=await jget('https://'+WH[src]+'/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(q)+'&srlimit=12&format=json&origin=*');const r=j.query.search||[];
+  box.innerHTML=r.length?r.map(x=>`<div class="row" style="border-bottom:1px solid var(--line);padding:6px 0"><div class="grow" dir="ltr" style="text-align:left"><b>${esc(x.title)}</b><div class="note" dir="ltr">${esc(strip(x.snippet)).slice(0,110)}</div></div><button class="btn sm pri" data-st="wget" data-src="${src}" data-t="${esc(x.title)}">⬇ حمّل</button></div>`).join(''):'<p class="note">مفيش نتايج.</p>'}
+ catch(e){box.innerHTML='<p class="note">'+(src==='url'?'الموقع ده مش بيسمح للتطبيق بقراءة صفحته (قيود المتصفح)، أو الصفحة مفيهاش نص كفاية. انسخ النص واستخدم «الصق نص».':'حصلت مشكلة في الاتصال. جرّب تاني.')+'</p>'}}
+async function webGet(src,title,btn){btn.disabled=true;try{const j=await jget('https://'+WH[src]+'/w/api.php?action=query&prop=extracts&explaintext=1&exsectionformat=plain&redirects=1&titles='+encodeURIComponent(title)+'&format=json&origin=*');const pg=Object.values(j.query.pages)[0];let t=(pg.extract||'').replace(/\n==+[^\n]*==+\n/g,'\n\n');const paras=toParas(t);if(paras.join('').length<300){btn.parentNode.insertAdjacentHTML('beforeend','<div class="note" style="width:100%">الصفحة دي فهرس أو قصيرة جدًا. جرّب عنوان تاني أو اسم الفصل نفسه.</div>');btn.disabled=false;return}const o=await stSave(title,paras,src);ST.add='';ST.cur=o;ST.page=0;vStory()}catch(e){btn.disabled=false;btn.parentNode.insertAdjacentHTML('beforeend','<div class="note" style="width:100%">حصلت مشكلة. جرّب تاني.</div>')}}
+/* reader */
+function wordsHtml(p,pi){let o=0,h='';for(const part of p.split(/([A-Za-z]+(?:['’][A-Za-z]+)*)/)){if(/^[A-Za-z]/.test(part)){h+=`<span class="w" data-pi="${pi}" data-off="${o}">${esc(part)}</span>`}else h+=esc(part);o+=part.length}return h}
+function stReader(){const s=ST.cur,pgs=pagesOf(s.paras),N=pgs.length;ST.page=Math.max(0,Math.min(N-1,ST.page));const pg=pgs[ST.page];const base=pgs.slice(0,ST.page).reduce((a,x)=>a+x.length,0);
+ m.innerHTML=`<style>.w{cursor:pointer;border-radius:4px;padding:0 1px}.w:hover{background:rgba(255,213,74,.25)}.w.sel{background:#ffd54a;color:#111}.sp{direction:ltr;text-align:left;line-height:1.95;margin:0}.pt{margin-top:6px;padding:6px 10px;border-radius:10px;background:var(--card2);font-size:.92em}#sh{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--card);border-top:2px solid var(--acc);padding:10px 14px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:0 -6px 20px rgba(0,0,0,.45);max-height:62vh;overflow:auto}</style>
+ <div class="row"><button class="btn sm" data-st="back">→ القصص</button><b dir="auto" style="flex:1;min-width:0">${esc(s.title)}</b></div>
+ <div class="row"><button class="btn sm" data-st="prev" ${ST.page<=0?'disabled':''}>◀</button><span class="tag">صفحة ${ST.page+1} / ${N}</span><button class="btn sm" data-st="next" ${ST.page>=N-1?'disabled':''}>▶</button><input type="text" id="stg" inputmode="numeric" style="width:64px" placeholder="روح لـ"><button class="btn sm" data-st="goto">اذهب</button><span style="flex:1"></span><button class="btn sm" data-st="fm">A−</button><button class="btn sm" data-st="fp">A+</button></div>
+ <div class="row"><button class="btn sm pri" data-st="readall">▶ اقرأ الصفحة بصوت</button><button class="btn sm" data-st="stopread">⏹</button><button class="btn sm" data-st="prefetch">⬇ جهّز ترجمة الصفحة للأوفلاين</button></div><p class="note" id="stmsg" role="status"></p>
+ <div id="stbody" style="font-size:${ST.fs}rem">${pg.map((p,i)=>`<div class="card" style="margin-bottom:8px" data-pi="${base+i}"><div class="row"><button class="ib" data-st="sayp" aria-label="اسمع الفقرة">🔊</button><button class="ib" data-st="trp" aria-label="ترجم الفقرة">🌐 ترجمة</button></div><p class="sp" lang="en">${wordsHtml(p,base+i)}</p><div class="pt" hidden></div></div>`).join('')}</div><div id="sh" hidden></div><div style="height:30px"></div>`;
+ window.scrollTo(0,0)}
+async function stSavePos(){const s=ST.cur;if(!s)return;if(String(s.id).startsWith('bi:')){try{localStorage.setItem('eng.bipos.'+s.id,String(ST.page))}catch(e){}}else{try{s.page=ST.page;await SD.put(s)}catch(e){}}}
+function sentenceAt(p,o){const re=/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g;let x;while((x=re.exec(p))){if(o>=x.index&&o<x.index+x[0].length)return x[0].trim()}return p.slice(0,200)}
+async function openWord(span){document.querySelectorAll('.w.sel').forEach(x=>x.classList.remove('sel'));span.classList.add('sel');
+ const w=span.textContent,para=ST.cur.paras[+span.dataset.pi],sen=sentenceAt(para,+span.dataset.off),sh=$('#sh');ST.w={w,sen,ar:'',de:'',sar:'',sde:''};
+ sh.hidden=false;sh.innerHTML=`<div class="row"><b class="en" lang="en" style="font-size:1.4rem">${esc(w)}</b><button class="ib" data-st="sayw">🔊</button><span style="flex:1"></span><button class="ib" data-st="closew" aria-label="إغلاق">✕</button></div><div class="ar" id="wAr">…</div><div class="en" lang="de" style="color:#ffd54a;font-size:1.1rem" id="wDe"></div><div class="ex" lang="en">${esc(sen)} <button class="ib" data-st="says" style="min-height:26px;padding:0 6px">🔊</button></div><div id="sTr" class="note"></div><div class="row"><button class="btn sm" data-st="trs">ترجمة الجملة</button><button class="btn sm pri" data-st="addw">＋ أضيف لعباراتي</button></div>`;speak(w);
+ const [ar,de]=await Promise.all([trc(w,'ar'),trc(w,'de')]);if(ST.w&&ST.w.w===w){ST.w.ar=ar;ST.w.de=de;$('#wAr').textContent=ar||(navigator.onLine?'تعذّر جلب الترجمة':'مفيش نت، والكلمة دي مش محفوظة. اضغط «جهّز ترجمة الصفحة» وإنت أونلاين.');$('#wDe').innerHTML=de?'🇩🇪 '+esc(de)+' <button class="ib" data-st="sayd">🔊</button>':''}}
+async function prefetchPage(){if(!navigator.onLine){stMsg('محتاج نت للتجهيز.');return}const s=ST.cur,pg=pagesOf(s.paras)[ST.page];const ws=[...new Set(pg.join(' ').match(/[A-Za-z]+(?:['’][A-Za-z]+)*/g)||[])].map(x=>x.toLowerCase()).filter(x=>!(TC['ar|'+x]&&TC['de|'+x])).slice(0,260);ST.cancel=false;
+ for(let i=0;i<ws.length&&!ST.cancel;i+=30){stMsg('بجهّز الترجمة… '+Math.min(i+30,ws.length)+' من '+ws.length);const ch=ws.slice(i,i+30);for(const l of ['ar','de']){try{const j=await jget('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl='+l+'&dt=t&q='+encodeURIComponent(ch.join('\n')));const segs=j[0].map(z=>z[0]).join('').split('\n').map(x=>x.trim()).filter(x=>x!=='');if(segs.length===ch.length)ch.forEach((w,k)=>{TC[l+'|'+w]=segs[k]});else for(const w of ch)await trc(w,l)}catch(e){}}tcSave()}
+ stMsg(ST.cancel?'اتوقف.':'✅ ترجمة الصفحة دي جاهزة أوفلاين')}
+async function readPage(){const my=++ST.reading,s=ST.cur,pg=pagesOf(s.paras)[ST.page];for(const p of pg){if(my!==ST.reading)return;await speak(p,'en',0.95)}}
+document.addEventListener('click',async e=>{
+ const w=e.target.closest('#stbody .w');if(w){openWord(w);return}
+ const b=e.target.closest('[data-st]');if(!b||tab!=='story')return;const a=b.dataset.st;
+ if(a==='paste'){ST.add=ST.add==='paste'?'':'paste';stView()}
+ else if(a==='web'){ST.add=ST.add==='web'?'':'web';stView()}
+ else if(a==='psave'){const t=$('#ptx').value.trim();if(t.length<30){stMsg('اكتب نص أطول.');return}const o=await stSave($('#ptt').value.trim()||'قصة',toParas(t),'paste');ST.add='';ST.cur=o;ST.page=0;vStory()}
+ else if(a==='wgo')webSearch()
+ else if(a==='wget')webGet(b.dataset.src,b.dataset.t,b)
+ else if(a==='open'){const id=b.closest('[data-sid]').dataset.sid;ST.cur=BUILTIN.find(x=>x.id===id)||ST.list.find(x=>x.id===id);let p=ST.cur.page||0;if(id.startsWith('bi:')){try{p=+localStorage.getItem('eng.bipos.'+id)||0}catch(x){}}ST.page=p;stReader()}
+ else if(a==='del'){const id=b.closest('[data-sid]').dataset.sid;if(confirm('تمسح القصة دي؟')){await SD.del(id);stView()}}
+ else if(a==='back'){stopSpeak();ST.reading++;await stSavePos();ST.cur=null;stView()}
+ else if(a==='prev'||a==='next'){ST.page+=a==='next'?1:-1;await stSavePos();stReader()}
+ else if(a==='goto'){const n=parseInt($('#stg').value,10);if(n>0){ST.page=n-1;await stSavePos();stReader()}}
+ else if(a==='fp'||a==='fm'){ST.fs=Math.max(.9,Math.min(2,ST.fs+(a==='fp'?.15:-.15)));try{localStorage.setItem('eng.fs',ST.fs)}catch(x){}$('#stbody').style.fontSize=ST.fs+'rem'}
+ else if(a==='readall')readPage()
+ else if(a==='stopread'){ST.reading++;ST.cancel=true;stopSpeak()}
+ else if(a==='prefetch')prefetchPage()
+ else if(a==='sayp'){ST.reading++;const p=ST.cur.paras[+b.closest('[data-pi]').dataset.pi];speak(p,'en',0.95)}
+ else if(a==='trp'){const card=b.closest('[data-pi]'),box=card.querySelector('.pt'),p=ST.cur.paras[+card.dataset.pi];box.hidden=false;box.textContent='…';const [ar,de]=await Promise.all([trc(p.slice(0,900),'ar'),trc(p.slice(0,900),'de')]);box.innerHTML=(ar||de)?`<div>${esc(ar)}</div><div lang="de" style="color:#ffd54a;direction:ltr;text-align:left">🇩🇪 ${esc(de)}</div>`:'محتاج نت للترجمة.'}
+ else if(a==='closew'){$('#sh').hidden=true;document.querySelectorAll('.w.sel').forEach(x=>x.classList.remove('sel'));stopSpeak()}
+ else if(a==='sayw'&&ST.w)speak(ST.w.w)
+ else if(a==='sayd'&&ST.w&&ST.w.de)speak(ST.w.de,'de')
+ else if(a==='says'&&ST.w)speak(ST.w.sen)
+ else if(a==='trs'&&ST.w){const box=$('#sTr');box.textContent='…';const [ar,de]=await Promise.all([trc(ST.w.sen,'ar'),trc(ST.w.sen,'de')]);ST.w.sar=ar;ST.w.sde=de;box.innerHTML=(ar||de)?`<div>${esc(ar)}</div><div lang="de" style="color:#ffd54a;direction:ltr;text-align:left">🇩🇪 ${esc(de)} <button class="ib" data-st="sayds" style="min-height:26px;padding:0 6px">🔊</button></div>`:'محتاج نت للترجمة.'}
+ else if(a==='sayds'&&ST.w&&ST.w.sde)speak(ST.w.sde,'de')
+ else if(a==='addw'&&ST.w){const x=ST.w,en=x.w.toLowerCase();if(all().some(y=>y.en.toLowerCase()===en)){toast('الكلمة دي عندك بالفعل');return}const it={id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),en,ar:x.ar||'',ex:x.sen,de:x.de||'',dex:x.sde||'',cat:'u',lvl:'B2',src:'story'};if(!it.ar)it.ar='(الترجمة هتتكمل لما تتصل بالنت)';S.custom.unshift(it);S.prog[it.id]={b:0,due:Date.now(),n:0};save();toast('اتضافت لعباراتك ✓');fillDe()}
+});
+
 /* events */
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fq')doFind()});
 document.addEventListener('click',async e=>{const t=e.target;let b;
