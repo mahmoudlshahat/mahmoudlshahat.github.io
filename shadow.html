@@ -54,6 +54,75 @@ window.PLG = (function(){
   }
   return {key,label,group,cmp,rank,fromFull,fromEnding};
 })();
+
+/* VB: classify German verbs: separable (trennbar) / inseparable (untrennbar) / either (um-, durch-, über-, unter-, wieder-, voll-) / plain */
+window.VB = (function(){
+  const SEP=['wieder','zusammen','zurecht','zurück','entgegen','vorbei','voraus','vorher','herunter','heraus','herein','herum','herüber','hinunter','hinaus','hinein','hinüber','weiter','nieder','dabei','dafür','dazu','davon','daran','dran','drauf','drin','statt','fest','fern','frei','rauf','raus','rein','rüber','runter','hoch','weg','heim','um','vor','nach','auf','aus','ein','mit','bei','her','hin','los','dar','teil','ab','an','zu'];
+  const VAR=['durch','über','unter','voll'];
+  const INS=['hinter','wider','miss','emp','ent','ver','zer','be','er'];
+  const GE=['gefallen','gehören','gelingen','genießen','gewinnen','gestehen','gebrauchen','gebären','gedenken','gefährden','genügen','gestalten','gebühren','gelangen','geschehen','gehorchen','gebieten','gestatten','gewöhnen','gewährleisten','gewähren','gewinnen'];
+  const FORCE_INS=new Set(['unterschreiben','unternehmen','unterstreichen','umgehen_x','überraschen','überlegen','überzeugen','untersuchen','unterrichten','unterhalten','unterstützen','unterscheiden','unterbrechen','überweisen','überprüfen','übertreiben','überwachen','überholen','übersetzen','durchschauen','durchsuchen','durchdringen','umgeben','umfassen','umringen','umzingeln','wiederholen','vollenden','vollbringen','vollziehen','umarmen','übernachten','erben','ernten','entern','abonnieren']);
+  const PLAINONLY=new Set(['beißen','beichten','beten','bellen','bergen','bersten','betteln','beben','dauern','danken','angeln','antworten','herrschen','hindern','losen','zucken','zuckern','einen','ankern','heilen','hinken','hocken','hoffen','freuen','freien','zittern','zögern','zwingen','zweifeln','zünden','zügeln','zischen','zurren']);
+  const ALLP=[...SEP.map(p=>[p,'sep']),...VAR.map(p=>[p,'var']),...INS.map(p=>[p,'insep'])].sort((a,b)=>b[0].length-a[0].length);
+  function clean(s){ s=String(s||'').toLowerCase().trim().replace(/\(.*?\)/g,' ').split(/[,;\/]/)[0].replace(/^sich\s+/,'').replace(/^(to|zu)\s+/,'').replace(/[|·]/g,'').trim(); return s.split(/\s+/)[0]; }
+  function kind(s){
+    const v=clean(s); if(!v||v.length<4) return 'plain';
+    if(PLAINONLY.has(v)) return 'plain';
+    if(FORCE_INS.has(v)) return 'insep';
+    if(GE.includes(v)) return 'insep';
+    for(const [p,k] of ALLP){ if(v.startsWith(p) && v.length>=p.length+3 && /(en|ern|eln|n)$/.test(v)) return k; }
+    return 'plain';
+  }
+  const LABEL={sep:'أفعال منفصلة (trennbar)',insep:'أفعال متصلة (untrennbar)',var:'يتغيّر حسب المعنى (durch- / über- / unter-)',plain:'أفعال عادية (بدون بادئة)'};
+  const ORDER=['sep','insep','var','plain'];
+  function prefix(s){ const v=clean(s); for(const [p] of ALLP){ if(v.startsWith(p)&&v.length>=p.length+3) return p; } return ''; }
+  return {kind,label:k=>LABEL[k],ORDER,prefix};
+})();
+</script><script>/* HL: long-press on a card/row -> pick a highlight colour; the whole cell gets coloured */
+window.HL=(function(){
+  const COLORS=[['1','#fff176','أصفر'],['2','#a5e8a0','أخضر'],['3','#8fd3ff','أزرق'],['4','#ffb3c7','وردي'],['5','#ffc27a','برتقالي'],['6','#d3b3ff','بنفسجي']];
+  const st=document.createElement('style');
+  st.textContent=COLORS.map(([k,c])=>`.hl-${k}{background:${c}!important;box-shadow:inset 5px 0 0 rgba(0,0,0,.28)}`).join('')+
+   `.hl-1,.hl-2,.hl-3,.hl-4,.hl-5,.hl-6{color:#1b1b1b}.hl-1 *:not(button),.hl-2 *:not(button),.hl-3 *:not(button),.hl-4 *:not(button),.hl-5 *:not(button),.hl-6 *:not(button){color:#1b1b1b!important}`+
+   `.hl-1 input,.hl-2 input,.hl-3 input,.hl-4 input,.hl-5 input,.hl-6 input,.hl-1 select,.hl-2 select,.hl-3 select,.hl-4 select,.hl-5 select,.hl-6 select{background:rgba(255,255,255,.55)!important;color:#1b1b1b!important}`+
+   `#hlPop{position:fixed;z-index:99999;background:#fff;color:#111;border:1px solid #bbb;border-radius:14px;padding:9px 10px;box-shadow:0 8px 28px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center;direction:rtl;font:14px system-ui,sans-serif;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center}`+
+   `#hlPop b{width:100%;text-align:center;font-size:12px;font-weight:600;color:#555}`+
+   `#hlPop button{width:38px;height:38px;border-radius:50%;border:2px solid rgba(0,0,0,.25);cursor:pointer;padding:0;font-size:16px;line-height:1;color:#111}`+
+   `#hlPop button.cur{border:3px solid #000}#hlPop button.clr{background:#fff}`+
+   `@media print{.hl-1,.hl-2,.hl-3,.hl-4,.hl-5,.hl-6{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`;
+  document.head.appendChild(st);
+  let pop=null;
+  function close(){ if(pop){ pop.remove(); pop=null; } }
+  function pick(x,y,cur,cb){
+    close(); pop=document.createElement('div'); pop.id='hlPop'; pop.setAttribute('role','dialog');
+    pop.innerHTML='<b>اختار لون للخانة</b>';
+    COLORS.forEach(([k,c,n])=>{ const b=document.createElement('button'); b.type='button'; b.style.background=c; b.title=n; b.setAttribute('aria-label',n); if(String(cur)===k) b.className='cur'; b.onclick=()=>{ close(); cb(k); }; pop.appendChild(b); });
+    const x0=document.createElement('button'); x0.type='button'; x0.className='clr'; x0.textContent='✕'; x0.title='شيل اللون'; x0.setAttribute('aria-label','شيل اللون'); x0.onclick=()=>{ close(); cb(''); }; pop.appendChild(x0);
+    document.body.appendChild(pop);
+    const r=pop.getBoundingClientRect(), W=innerWidth, H=innerHeight;
+    let left=Math.min(Math.max(8,x-r.width/2),W-r.width-8), top=y-r.height-14; if(top<8) top=Math.min(y+14,H-r.height-8);
+    pop.style.left=left+'px'; pop.style.top=top+'px';
+  }
+  document.addEventListener('pointerdown',e=>{ if(pop&&!pop.contains(e.target)) close(); },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
+  /* bind(root, selector, (el,color)=>void, getCur(el)) */
+  function bind(root,sel,apply,getCur){
+    if(!root) return; let tm=null,sx=0,sy=0,fired=0;
+    const stop=()=>{ clearTimeout(tm); tm=null; };
+    const fire=(el,x,y)=>{ fired=Date.now(); try{ getSelection().removeAllRanges(); }catch(e){} if(navigator.vibrate) try{ navigator.vibrate(25); }catch(e){} pick(x,y,getCur?getCur(el):'',c=>apply(el,c)); };
+    root.addEventListener('pointerdown',e=>{
+      if(e.button>0) return; const el=e.target.closest(sel); if(!el||!root.contains(el)) return;
+      sx=e.clientX; sy=e.clientY; stop(); tm=setTimeout(()=>{ tm=null; fire(el,sx,sy); },480);
+    });
+    root.addEventListener('pointermove',e=>{ if(tm&&Math.hypot(e.clientX-sx,e.clientY-sy)>10) stop(); });
+    ['pointerup','pointercancel','pointerleave'].forEach(n=>root.addEventListener(n,stop));
+    root.addEventListener('scroll',stop,true);
+    root.addEventListener('contextmenu',e=>{ const el=e.target.closest(sel); if(!el) return; e.preventDefault(); if(Date.now()-fired>700) fire(el,e.clientX,e.clientY); });
+    root.addEventListener('selectstart',e=>{ if(tm||Date.now()-fired<900) e.preventDefault(); });
+    root.addEventListener('click',e=>{ if(Date.now()-fired<700){ e.stopPropagation(); e.preventDefault(); } },true);
+  }
+  return {COLORS,bind,pick,close};
+})();
 </script><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0e1318">
@@ -284,6 +353,8 @@ kbd{font-family:var(--f-mono);font-size:.74rem;padding:1px 6px;border:1px solid 
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .chip{padding:5px 11px;border-radius:99px;border:1px solid var(--line);background:var(--surface-2);cursor:pointer;font-size:.82rem}
 .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.sv{border:0;background:none;cursor:pointer;color:var(--accent);font-size:.95rem;line-height:1;padding:0 4px;opacity:.7}.sv.on{opacity:1;font-weight:700}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}.sc{--g:#3aa7c9}.sde{font-family:var(--f-de);font-size:1.02rem;line-height:1.6;text-align:left;direction:ltr;cursor:default}.sde.hide{filter:blur(8px);cursor:pointer;user-select:none}
 .star{border:0;background:none;cursor:pointer;color:var(--accent);font-size:1.05rem;line-height:1;padding:0 4px}
 .addword{border:1px solid #6fd39a;background:transparent;color:#6fd39a;border-radius:99px;padding:3px 10px;cursor:pointer;font-size:.8rem}
 .sheet{position:fixed;inset:0;background:rgba(8,11,14,.55);z-index:40;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;padding:12px}
@@ -327,6 +398,7 @@ kbd{font-family:var(--f-mono);font-size:.74rem;padding:1px 6px;border:1px solid 
 .trow{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
 .plh{margin:12px 0 5px;padding:3px 8px;font-size:.82rem;font-weight:700;border:1px dashed currentColor;border-radius:8px;text-align:center;opacity:.9}
+.wgrid>.plh{grid-column:1/-1}
 .col{display:flex;flex-direction:column;gap:10px;min-width:0}
 .col .gh{margin:6px 0 0;text-align:center}
 .col .wfoot{flex-wrap:wrap}
@@ -335,8 +407,9 @@ kbd{font-family:var(--f-mono);font-size:.74rem;padding:1px 6px;border:1px solid 
 @media print{.cols{grid-template-columns:repeat(3,minmax(0,1fr))!important;overflow:visible!important}.wc{margin-bottom:0}}
 .gh{margin:14px 0 8px;font-size:1rem;color:var(--g);border-bottom:2px solid var(--g);padding-bottom:4px}
 @media (max-width:700px){.sheet{padding:0}.panel.wide{border-radius:0}.sheet.top2,.sheet.top3{padding:12px}}
-@media print{.app,.noprint,.drawer,.toast,.sheet:not(#wordSheet),#wordSheet .xbtn,.wex,.wfoot,.wtop .ib{display:none!important}
+@media print{.app,.noprint,.drawer,.toast,.sheet:not(#wordSheet):not(#sentSheet),#wordSheet .xbtn,#sentSheet .xbtn,.wex,.wfoot,.wtop .ib{display:none!important}
  #wordSheet{position:static;display:block;background:none;padding:0}#wordSheet .panel{height:auto;max-height:none;width:100%;border:0}#wordSheet .pbody{overflow:visible;display:block}
+ body.print-sents #wordSheet{display:none!important}.sde.hide{filter:none}.sgrid{grid-template-columns:repeat(2,1fr)}
  .wc{break-inside:avoid}.wtr.hide{filter:none}.wgrid{grid-template-columns:repeat(3,1fr)}html,body{background:#fff;color:#000}}
 </style>
 </head><body>
@@ -348,6 +421,7 @@ kbd{font-family:var(--f-mono);font-size:.74rem;padding:1px 6px;border:1px solid 
       <button class="tbtn" id="bProjects" type="button">📁 <span class="pn" id="pName" dir="auto">مشاريعي</span></button>
       <button class="tbtn" id="bSave" type="button" title="Ctrl+S">💾 <span>حفظ</span></button>
       <button class="tbtn" id="bWords" type="button">📚 <span>بنك الكلمات</span></button>
+      <button class="tbtn" id="bSents" type="button">💬 <span>بنك الجمل</span></button>
       <button class="tbtn" id="bFiles" type="button" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>الملفات</span></button>
       <button class="tbtn" id="bSettings" type="button"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg><span>الإعدادات</span></button>
     </div>
@@ -501,10 +575,33 @@ kbd{font-family:var(--f-mono);font-size:.74rem;padding:1px 6px;border:1px solid 
     <div class="aibox noprint" id="wBin" hidden></div>
     <div class="chips noprint" id="wChips"></div>
     <div class="tools noprint"><input type="search" id="wSearch" class="inp grow" placeholder="ابحث عن كلمة…">
-      <label class="range">الترتيب <select id="wSort" class="inp"><option value="art">أعمدة: der | die | das</option><option value="pl">أعمدة + مرتّبة بنهاية الجمع (-e / -en / ¨er ...)</option><option value="abc">أبجدي</option><option value="film">حسب الظهور في الفيلم</option><option value="freq">الأكثر تكرارًا</option></select></label>
+      <label class="range">الترتيب <select id="wSort" class="inp"><option value="pl">🧩 أعمدة + مرتّبة بنهاية الجمع (-e / -en / ¨er ...)</option><option value="art">أعمدة: der | die | das بس</option><option value="abc">أبجدي</option><option value="film">حسب الظهور في الفيلم</option><option value="freq">الأكثر تكرارًا</option></select></label>
       <label class="toggle"><input type="checkbox" id="wHide">خبّي المحفوظة</label><label class="toggle"><input type="checkbox" id="wQuiz">اختبرني (خبّي المعنى)</label></div>
     <div id="wList"></div>
   </div></div></div>
+
+
+<div class="sheet" id="sentSheet" dir="rtl" hidden><div class="panel wide" role="dialog" aria-modal="true" aria-label="بنك الجمل">
+  <div class="dhead"><h2>💬 بنك الجمل <small id="sCount"></small></h2><button class="xbtn" type="button" data-close aria-label="إغلاق">✕</button></div>
+  <div class="pbody">
+    <div class="tools noprint"><button type="button" class="btn primary" id="sCur">＋ الجملة الحالية</button><button type="button" class="btn" id="sStar">⭐ استورد المميّزة</button><button type="button" class="btn" id="sAdd">＋ جملة يدوي</button><button type="button" class="btn" id="sTr">🔎 ترجمة الناقص تلقائي</button><button type="button" class="btn" id="sSel" aria-pressed="false">☑ تحديد ومسح</button><button type="button" class="btn" id="sCsv">⬇ CSV</button><button type="button" class="btn" id="sPrint">🖨 طباعة</button></div>
+    <p class="note noprint">دوس 💬 جنب أي جملة في قايمة الجمل عشان تتحفظ هنا. للتصليح اضغط على الترجمة واكتب الصح وبعدين Enter.</p>
+    <div class="bulk noprint" id="sBulk" hidden><b id="sSelN"></b><button type="button" class="btn" id="sSelAll">حدد كل اللي ظاهر</button><button type="button" class="btn primary" id="sSelDel">امسح المحدد</button><button type="button" class="btn" id="sSelEnd">خلاص</button></div>
+    <div class="bulk noprint" id="sUndo" role="status" hidden><span id="sUndoT"></span><button type="button" class="btn primary" id="sUndoB">↩ تراجع</button></div>
+    <div class="chips noprint" id="sChips"></div>
+    <div class="tools noprint"><input type="search" id="sSearch" class="inp grow" placeholder="ابحث في الجمل…">
+      <label class="range">الترتيب <select id="sSort" class="inp"><option value="film">حسب الظهور في الفيلم</option><option value="new">الأحدث</option><option value="abc">أبجدي</option><option value="short">الأقصر الأول</option><option value="long">الأطول الأول</option></select></label>
+      <label class="range">اختبرني <select id="sQuiz" class="inp"><option value="none">لأ</option><option value="tr">خبّي الترجمة</option><option value="de">خبّي الألماني (أنطقها من العربي)</option></select></label>
+      <label class="toggle"><input type="checkbox" id="sHide">خبّي المحفوظة</label></div>
+    <div id="sList"></div>
+  </div></div></div>
+<div class="sheet top2" id="sEdit" dir="rtl" hidden><form class="panel small" id="sForm">
+  <div class="pbody">
+    <label class="field"><span>الجملة بالألماني</span><textarea name="de" class="inp" dir="ltr" rows="3"></textarea></label>
+    <label class="field"><span>English</span><textarea name="en" class="inp" dir="ltr" rows="2"></textarea></label>
+    <label class="field"><span>العربي</span><textarea name="ar" class="inp" rows="2"></textarea></label>
+    <div class="tools"><button type="submit" class="btn primary">حفظ</button><button type="button" class="btn" id="sCancel">إلغاء</button></div>
+  </div></form></div>
 
 <div class="sheet top2" id="wEdit" dir="rtl" hidden><form class="panel small" id="wForm">
   <div class="pbody">
@@ -677,7 +774,7 @@ function renderList(){
     const inp = (k, lbl, d) => `<label class="rrep"><input type="number" min="0" max="20" id="rep-${k}-${i}" class="${r[k]!==undefined?'set':''}" value="${r[k]!==undefined?r[k]:''}" placeholder="${d}" aria-label="${lbl} الجملة ${i+1}">${lbl}</label>`;
     return `<div class="row${i===S.cur?' active':''}${rr.de+rr.ar===0?' skip':''}" data-i="${i}">
       <button class="rplay" data-act="play" aria-label="شغّل الجملة ${i+1}">${ICON_PLAY}</button>
-      <div class="rmain"><div class="rmeta"><span class="idx">#${i+1}</span><span dir="ltr">${fmt(it.start)} → ${fmt(it.end)}</span><span>${(it.end-it.start).toFixed(1)} ث</span><button type="button" class="star${isStar(i)?' on':''}" data-act="star" aria-pressed="${isStar(i)}" aria-label="تمييز الجملة ${i+1}">${isStar(i)?'★':'☆'}</button></div>
+      <div class="rmain"><div class="rmeta"><span class="idx">#${i+1}</span><span dir="ltr">${fmt(it.start)} → ${fmt(it.end)}</span><span>${(it.end-it.start).toFixed(1)} ث</span><button type="button" class="star${isStar(i)?' on':''}" data-act="star" aria-pressed="${isStar(i)}" aria-label="تمييز الجملة ${i+1}">${isStar(i)?'★':'☆'}</button><button type="button" class="sv${sentIdx(i)?' on':''}" data-act="sent" aria-pressed="${!!sentIdx(i)}" aria-label="احفظ الجملة ${i+1} في بنك الجمل" title="احفظ في بنك الجمل">${sentIdx(i)?'💬✓':'💬'}</button></div>
       ${it.de?`<p class="rde" lang="de" dir="ltr">${esc(it.de)}</p>`:''}${it.ar?`<p class="rar">${esc(it.ar)}</p>`:''}</div>
       <div class="reps">${inp('de','ألماني',dDe)}${inp('ar','عربي',dAr)}</div>
     </div>`;
@@ -702,6 +799,7 @@ $('list').addEventListener('click', e => {
   const row=e.target.closest('.row'); if(!row) return;
   const i=+row.dataset.i;
   if (e.target.closest('[data-act="star"]')) { toggleStar(i); return; }
+  if (e.target.closest('[data-act="sent"]')) { addSentence(i); return; }
   if (e.target.closest('[data-act="play"]')) { playFrom(i); return; }
   stop(); setCur(i, false);
 });
@@ -1140,7 +1238,7 @@ const itemKey = it => it.start.toFixed(2);
 
 function newProject(name){
   return { id:uid(), name:name||'مشروع جديد', created:Date.now(), updated:Date.now(), deRaw:[], arRaw:[], deName:'', arName:'',
-    settings:settingsSnapshot(), reps:{m:{},r:{}}, stars:{}, done:{}, cur:0, time:0, range:null, words:[], media:null };
+    settings:settingsSnapshot(), reps:{m:{},r:{}}, stars:{}, done:{}, cur:0, time:0, range:null, words:[], sents:[], media:null };
 }
 function saveState(t, bad){ const el=$('saveState'); el.textContent=t; el.classList.toggle('warn', !!bad); }
 function collect(){
@@ -1166,7 +1264,7 @@ const baseName = n => n.replace(/\.[^.]+$/,'').replace(/[._-](de|ger|deu|german|
 function ensureProject(name){
   if (P) return P;
   if (S.sample){ S.sample=false; $('sampleBanner').hidden=true; S.deRaw=[]; S.arRaw=[]; S.deName=''; S.arName=''; S.cur=0; }
-  P = newProject(name); S.words=P.words; setName(); build(); return P;
+  P = newProject(name); S.words=P.words; S.sents=P.sents; setName(); build(); return P;
 }
 function ask(msg, buttons){
   return new Promise(res => {
@@ -1213,8 +1311,8 @@ async function openProject(id){
   if (!p) return false;
   stop(); S.loading=true;
   try{
-    P=p; p.words=p.words||[]; p.stars=p.stars||{}; p.done=p.done||{}; p.reps=p.reps||{m:{},r:{}};
-    S.words=p.words; S.sample=false; $('sampleBanner').hidden=true;
+    P=p; p.words=p.words||[]; p.sents=p.sents||[]; p.stars=p.stars||{}; p.done=p.done||{}; p.reps=p.reps||{m:{},r:{}};
+    S.words=p.words; S.sents=p.sents; S.sample=false; $('sampleBanner').hidden=true;
     clearMedia(); resetSlots(); applySettings(p.settings);
     S.deRaw=p.deRaw||[]; S.arRaw=p.arRaw||[]; S.deName=p.deName||''; S.arName=p.arName||''; S.cur=p.cur||0;
     if (S.deName) setSlot('slotDe','vDe',S.deName,S.deRaw.length+' سطر');
@@ -1345,13 +1443,13 @@ $('pList').addEventListener('click', async e => {
   }
 });
 function showSample(){
-  S.sample=true; $('sampleBanner').hidden=false; S.deName=''; S.arName=''; S.cur=0; S.words=[];
+  S.sample=true; $('sampleBanner').hidden=false; S.deName=''; S.arName=''; S.cur=0; S.words=[]; S.sents=[];
   S.deRaw=toCues(SAMPLE_DE); S.arRaw=toCues(SAMPLE_AR); build(); setName(); saveState(''); setFiles(true);
 }
 async function manualSave(){
   if (!db){ toast('المتصفح مانع التخزين هنا، فمش هقدر أحفظ.'); return; }
   const fresh=!P;
-  if (fresh){ const keep={de:S.deRaw, ar:S.arRaw, w:S.words}; ensureProject('مثال'); S.deRaw=keep.de; S.arRaw=keep.ar; P.words=S.words=keep.w; build(); }
+  if (fresh){ const keep={de:S.deRaw, ar:S.arRaw, w:S.words, s:S.sents}; ensureProject('مثال'); S.deRaw=keep.de; S.arRaw=keep.ar; P.words=S.words=keep.w; P.sents=S.sents=keep.s; build(); }
   if (P.media && !P.media.stored && S.mediaFile && $('keepMedia').checked) await storeMedia(S.mediaFile);
   await saveNow(); toast(`اتحفظ المشروع «${P.name}» ✓`);
 }
@@ -1679,9 +1777,12 @@ const POS_AR={noun:'اسم',verb:'فعل',adj:'صفة',adv:'ظرف',other:'أخ�
 const groupOf = w => w.pos==='noun' ? (w.art||'unk') : w.pos==='verb' ? 'verb' : w.pos==='unk' ? 'unk' : 'rest';
 const GROUPS=[['der','der · مذكر'],['die','die · مؤنث'],['das','das · محايد'],['verb','الأفعال'],['rest','صفات وظروف وغيرها'],['unk','غير محدد']];
 const abc = (a,b) => a.lemma.localeCompare(b.lemma,'de');
+const vk = w => (window.VB ? VB.kind(w.lemma) : 'plain');
+const verbSort = g => g.slice().sort((a,b)=>VB.ORDER.indexOf(vk(a))-VB.ORDER.indexOf(vk(b)) || (VB.prefix(a.lemma)||'zz').localeCompare(VB.prefix(b.lemma)||'zz','de') || abc(a,b));
+const VF={vsep:'sep',vins:'insep',vvar:'var'};
 function visibleWords(){
   const q=$('wSearch').value.trim().toLowerCase(), sort=$('wSort').value;
-  const l=S.words.filter(w => (WB.filter==='all' || (WB.filter==='noun'?w.pos==='noun':groupOf(w)===WB.filter))
+  const l=S.words.filter(w => (WB.filter==='all' || (VF[WB.filter]?(groupOf(w)==='verb' && vk(w)===VF[WB.filter]):WB.filter==='noun'?w.pos==='noun':groupOf(w)===WB.filter))
     && !($('wHide').checked && w.known) && (!q || (w.lemma+' '+w.plural+' '+w.en+' '+w.ar).toLowerCase().includes(q)));
   if (sort==='abc' || sort==='art' || sort==='pl') l.sort(abc);
   else if (sort==='freq') l.sort((a,b)=>b.count-a.count||abc(a,b));
@@ -1690,7 +1791,7 @@ function visibleWords(){
 }
 function wcard(w){
   const quiz=$('wQuiz').checked && !WB.shown.has(w.id);
-  return `<article class="wc g-${groupOf(w)}${w.known?' known':''}${WB.sel?' selmode'+(WB.sel.has(w.id)?' sel':''):''}" data-id="${w.id}"${WB.sel?` tabindex="0" role="checkbox" aria-checked="${WB.sel.has(w.id)}"`:''}>
+  return `<article class="wc g-${groupOf(w)}${w.hl?' hl-'+w.hl:''}${w.known?' known':''}${WB.sel?' selmode'+(WB.sel.has(w.id)?' sel':''):''}" data-id="${w.id}"${WB.sel?` tabindex="0" role="checkbox" aria-checked="${WB.sel.has(w.id)}"`:''}>
    <div class="wtop" dir="ltr"><span class="wde" lang="de">${w.art?`<em>${w.art}</em> `:''}${esc(w.lemma)}</span>
      <button type="button" class="ib" data-a="say" title="اسمع" aria-label="اسمع">🔊</button></div>
    ${w.pos==='noun'?`<div class="wpl" dir="ltr">Pl. <span class="ed" data-a="inline" data-k="plural" tabindex="0">${!w.plural?'؟':w.plural==='—'||w.plural==='جمع فقط'?esc(w.plural):'die '+esc(w.plural)}</span></div>`:''}
@@ -1702,14 +1803,15 @@ function wcard(w){
      <button type="button" class="ib" data-a="edit">تعديل</button><button type="button" class="ib" data-a="del" aria-label="مسح">✕</button></div>
   </article>`;
 }
+let of0=()=>[];
 function renderWords(){
   if ($('wordSheet').hidden) return;
   $('wTrashN').textContent=trash().length; renderBin();
   $('wBulk').hidden=!WB.sel; $('wSel').setAttribute('aria-pressed', !!WB.sel);
   if (WB.sel) $('wSelN').textContent=`محدد: ${WB.sel.size}`;
-  const c={all:S.words.length,noun:0,der:0,die:0,das:0,verb:0,rest:0,unk:0};
-  for (const w of S.words){ const g=groupOf(w); c[g]++; if (w.pos==='noun') c.noun++; }
-  $('wChips').innerHTML=[['all','الكل'],['noun','الأسماء'],['der','der'],['die','die'],['das','das'],['verb','الأفعال'],['rest','صفات وغيرها'],['unk','غير محدد']]
+  const c={all:S.words.length,noun:0,der:0,die:0,das:0,verb:0,vsep:0,vins:0,vvar:0,rest:0,unk:0};
+  for (const w of S.words){ const g=groupOf(w); c[g]++; if (w.pos==='noun') c.noun++; if (g==='verb'){ const k=vk(w); if (k==='sep') c.vsep++; else if (k==='insep') c.vins++; else if (k==='var') c.vvar++; } }
+  $('wChips').innerHTML=[['all','الكل'],['noun','الأسماء'],['der','der'],['die','die'],['das','das'],['verb','الأفعال'],['vsep','↗ منفصلة'],['vins','🔗 متصلة'],['vvar','↔ حسب المعنى'],['rest','صفات وغيرها'],['unk','غير محدد']]
     .map(([k,t])=>`<button type="button" class="chip c-${k}${WB.filter===k?' on':''}" data-f="${k}" aria-pressed="${WB.filter===k}">${t} <b>${c[k]}</b></button>`).join('');
   const known=S.words.filter(w=>w.known).length;
   $('wCount').textContent=S.words.length?`${S.words.length} كلمة · حفظت ${known}`:'';
@@ -1717,7 +1819,7 @@ function renderWords(){
   if (!l.length){ $('wList').innerHTML=`<div class="empty">${S.words.length?'مافيش كلمات في التصنيف ده.':'البنك فاضي. دوس «استخرج الكلمات من الترجمة».'}</div>`; return; }
   const sv=$('wSort').value, byPl=sv==='pl';
   if (sv!=='art' && !byPl){ $('wList').innerHTML=`<div class="wgrid">${l.map(wcard).join('')}</div>`; return; }
-  const of=k=>l.filter(w=>groupOf(w)===k);
+  const of=k=>l.filter(w=>groupOf(w)===k); of0=of;
   const plBlock=g=>byPl&&window.PLG?PLG.group(g,w=>({sg:w.lemma,p:w.plural}),abc).map(x=>`<div class="plh">${x.label} <b>${x.items.length}</b></div>${x.items.map(wcard).join('')}`).join(''):g.map(wcard).join('');
   const section=(k,t)=>{ const g=of(k); return g.length?`<h3 class="gh g-${k}">${t} <b>${g.length}</b></h3><div class="wgrid">${(byPl&&['der','die','das'].includes(k))?plBlock(g):g.map(wcard).join('')}</div>`:''; };
   const arts=GROUPS.slice(0,3);
@@ -1726,8 +1828,13 @@ function renderWords(){
     ? `<div class="cols">${arts.map(([k,t])=>{ const g=of(k); return `<section class="col g-${k}" aria-label="${t}"><h3 class="gh">${t} <b>${g.length}</b></h3>${plBlock(g)||'<p class="none">مافيش كلمات</p>'}</section>`; }).join('')}</div>`
     : arts.map(([k,t])=>section(k,t)).join('');
   const keep = $('wList').querySelector('.cols')?.scrollLeft;
-  $('wList').innerHTML = cols + section('verb','الأفعال') + section('rest','أخرى (صفات وظروف وغيرها)') + section('unk','غير محدد');
+  $('wList').innerHTML = cols + verbSection() + section('rest','أخرى (صفات وظروف وغيرها)') + section('unk','غير محدد');
   if (keep && $('wList').querySelector('.cols')) $('wList').querySelector('.cols').scrollLeft=keep;
+}
+function verbSection(){
+  const g=of0('verb'); if (!g.length) return '';
+  const by=k=>verbSort(g).filter(w=>vk(w)===k);
+  return `<h3 class="gh g-verb">الأفعال <b>${g.length}</b></h3>`+VB.ORDER.map(k=>{ const a=by(k); if(!a.length) return ''; let last='',out=`<div class="plh">${VB.label(k)} <b>${a.length}</b></div>`; out+=a.map(w=>{ const pf=k==='sep'||k==='insep'||k==='var'?VB.prefix(w.lemma):''; let h=''; if (pf!==last){ last=pf; if(pf) h=`<div class="plh" style="font-size:.85rem;opacity:.85">${pf}-</div>`; } return h+wcard(w); }).join(''); return `<div class="wgrid">${out}</div>`; }).join('');
 }
 function editWord(w){
   const isNew=!w; w=w||{lemma:'',pos:'noun',art:'der',plural:'',en:'',ar:'',forms:''};
@@ -1828,8 +1935,8 @@ $('wFill').onclick = async () => {
   } finally { btn.disabled=false; }
 };
 $('wChips').addEventListener('click', e => { const c=e.target.closest('[data-f]'); if (c){ WB.filter=c.dataset.f; renderWords(); } });
-['wSort','wHide','wQuiz'].forEach(id => $(id).addEventListener('change', () => { if (id==='wQuiz') WB.shown.clear(); store.set('shadow2.wsort.v2',$('wSort').value); renderWords(); }));
-$('wSort').value=store.get('shadow2.wsort.v2','art');
+['wSort','wHide','wQuiz'].forEach(id => $(id).addEventListener('change', () => { if (id==='wQuiz') WB.shown.clear(); store.set('shadow2.wsort.v3',$('wSort').value); renderWords(); }));
+$('wSort').value=store.get('shadow2.wsort.v3','pl');
 $('wSearch').addEventListener('input', renderWords);
 $('bWords').onclick = () => { openSheet('wordSheet'); progressText(WB.busy?$('wMsg').textContent:''); aiParts(); renderWords(); };
 $('wExtract').onclick = extractWords;
@@ -1840,7 +1947,7 @@ $('aiImport').onclick = () => { const n=importAI($('aiIn').value); if (n){ $('ai
 $('wCsv').onclick = () => {
   if (!S.words.length) return toast('البنك فاضي.');
   const q=v=>{ v=String(v??''); if (/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; };
-  const sort=$('wSort').value; let l=visibleWords(); if (sort==='art' || sort==='pl') l=GROUPS.flatMap(([k])=>{ const g=l.filter(w=>groupOf(w)===k); return (sort==='pl' && window.PLG && ['der','die','das'].includes(k)) ? PLG.group(g,w=>({sg:w.lemma,p:w.plural}),abc).flatMap(x=>x.items) : g; });
+  const sort=$('wSort').value; let l=visibleWords(); if (sort==='art' || sort==='pl') l=GROUPS.flatMap(([k])=>{ const g=l.filter(w=>groupOf(w)===k); return (sort==='pl' && window.PLG && ['der','die','das'].includes(k)) ? PLG.group(g,w=>({sg:w.lemma,p:w.plural}),abc).flatMap(x=>x.items) : k==='verb' ? verbSort(g) : g; });
   const rows=[['Artikel','Wort','Plural','English','العربي','النوع','التصريف','الجملة']].concat(l.map(w=>[w.art,w.lemma,w.plural,w.en,w.ar,POS_AR[w.pos],w.forms,w.ex?w.ex.text:'']));
   download(new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}), safeName((P?P.name:'sample')+' - words')+'.csv');
 };
@@ -1859,6 +1966,151 @@ async function addTapped(word, i){
 }
 $('addWord').onclick = () => { const b=$('addWord'); b.hidden=true; addTapped(b.dataset.w, +b.dataset.i); };
 
+/* ================= sentence bank ================= */
+S.sents = [];
+const SB = { filter:'all', shown:new Set(), sel:null, last:null, undoT:null, busy:false };
+const skey = s => String(s||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const sentIdx = i => { const it=S.items[i]; if (!it) return null; const k=skey(it.de||it.ar); return S.sents.find(s => skey(s.de||s.ar)===k) || null; };
+function refreshSentBtn(i){
+  const b=$('list').querySelector(`.row[data-i="${i}"] .sv`); if (!b) return;
+  const on=!!sentIdx(i); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent=on?'💬✓':'💬';
+}
+function refreshAllSentBtns(){ $('list').querySelectorAll('.row').forEach(r => refreshSentBtn(+r.dataset.i)); }
+async function fillSents(list, quiet){
+  list = list.filter(s => (s.de && !s.en) || (s.de && !s.ar));
+  if (!list.length){ if (!quiet) toast('كل الجمل ليها ترجمة ✓'); return; }
+  if (!navigator.onLine){ if (!quiet) toast('محتاج نت للترجمة التلقائية.'); return; }
+  if (!quiet) toast('بترجم '+list.length+' جملة…', 2500);
+  const en = await gtranslate(list.map(s=>s.de), 'en');
+  list.forEach((s,k) => { if (!s.en && en[k]) s.en = en[k]; });
+  const needAr = list.filter(s => !s.ar);
+  if (needAr.length){ const ar = await gtranslate(needAr.map(s=>s.de), 'ar'); needAr.forEach((s,k) => { if (ar[k]) s.ar = ar[k]; }); }
+  dirty(0); if (!$('sentSheet').hidden) renderSents();
+}
+function addSentence(i){
+  const it=S.items[i]; if (!it || !(it.de||it.ar)) return;
+  if (sentIdx(i)){ toast('الجملة دي في بنك الجمل بالفعل. افتح البنك لو عايز تعدّل أو تمسح.', 3000); return; }
+  const s={ id:uid(), de:it.de||'', ar:it.ar||'', en:'', t:it.start, e:it.end, known:false, added:Date.now(), order:S.sents.length };
+  S.sents.push(s); dirty(0); refreshSentBtn(i);
+  toast('اتحفظت في بنك الجمل 💬 ('+S.sents.length+')', 2200); fillSents([s], true);
+}
+function importStarred(){
+  if (!S.items.length) return toast('حمّل ترجمة الأول.');
+  let n=0; const added=[];
+  S.items.forEach((it,i) => { if (isStar(i) && (it.de||it.ar) && !sentIdx(i)){ const s={ id:uid(), de:it.de||'', ar:it.ar||'', en:'', t:it.start, e:it.end, known:false, added:Date.now(), order:S.sents.length }; S.sents.push(s); added.push(s); n++; } });
+  if (!n) return toast('مفيش جمل مميّزة بنجمة ★ جديدة. ميّز جمل من القايمة الأول (☆).', 4000);
+  dirty(0); renderSents(); refreshAllSentBtns(); toast('اتضافت '+n+' جملة ✓'); fillSents(added, true);
+}
+const sabc = (a,b) => (a.de||a.ar).localeCompare(b.de||b.ar,'de');
+function visibleSents(){
+  const q=$('sSearch').value.trim().toLowerCase(), sort=$('sSort').value;
+  const l=S.sents.filter(s => (SB.filter==='all' || (SB.filter==='known'?s.known:!s.known)) && !($('sHide').checked && s.known)
+    && (!q || (s.de+' '+s.en+' '+s.ar).toLowerCase().includes(q)));
+  if (sort==='abc') l.sort(sabc);
+  else if (sort==='new') l.sort((a,b)=>b.added-a.added);
+  else if (sort==='short') l.sort((a,b)=>(a.de||a.ar).length-(b.de||b.ar).length);
+  else if (sort==='long') l.sort((a,b)=>(b.de||b.ar).length-(a.de||a.ar).length);
+  else l.sort((a,b)=>(a.t==null?1e12:a.t)-(b.t==null?1e12:b.t)||a.order-b.order);
+  return l;
+}
+function scard(s){
+  const q=$('sQuiz').value, shown=SB.shown.has(s.id), hideTr=q==='tr'&&!shown, hideDe=q==='de'&&!shown;
+  return `<article class="wc sc${s.hl?' hl-'+s.hl:''}${s.known?' known':''}${SB.sel?' selmode'+(SB.sel.has(s.id)?' sel':''):''}" data-id="${s.id}"${SB.sel?` tabindex="0" role="checkbox" aria-checked="${SB.sel.has(s.id)}"`:''}>
+   <div class="wtop" dir="ltr"><span class="sde${hideDe?' hide':''}" lang="de" data-a="reveal">${esc(s.de||'—')}</span>
+     <button type="button" class="ib" data-a="say" title="اسمع بالألماني" aria-label="اسمع بالألماني">🔊</button></div>
+   <div class="wtr${hideTr?' hide':''}" data-a="reveal"><div dir="ltr" class="wen"><span class="ed" data-a="inline" data-k="en" tabindex="0">${esc(s.en||'＋ English')}</span></div><div class="war"><span class="ed" data-a="inline" data-k="ar" tabindex="0">${esc(s.ar||'＋ عربي')}</span> ${s.ar?'<button type="button" class="ib" data-a="sayar" aria-label="اسمع العربي">🔊</button>':''}</div></div>
+   <div class="wfoot">${s.t!=null?`<span dir="ltr">${fmt(s.t)}</span>`:''}<span class="spacer"></span>
+     ${s.t!=null?'<button type="button" class="ib" data-a="jump" title="روح للجملة في الفيلم">▶ الفيلم</button>':''}
+     <button type="button" class="ib${s.known?' on':''}" data-a="known" aria-pressed="${!!s.known}">✓ حفظتها</button>
+     <button type="button" class="ib" data-a="edit">تعديل</button><button type="button" class="ib" data-a="del" aria-label="مسح">✕</button></div>
+  </article>`;
+}
+function renderSents(){
+  const n=S.sents.length, known=S.sents.filter(s=>s.known).length;
+  $('sCount').textContent = n ? `${n} جملة · حفظت ${known}` : '';
+  $('sChips').innerHTML = [['all','الكل',n],['new','لسه',n-known],['known','حفظتها',known]].map(([k,t,c]) => `<button type="button" class="chip${SB.filter===k?' on':''}" data-f="${k}" aria-pressed="${SB.filter===k}">${t} <b>${c}</b></button>`).join('');
+  if (SB.sel) $('sSelN').textContent = SB.sel.size ? `محدد ${SB.sel.size}` : 'دوس على الجمل عشان تحددها';
+  $('sBulk').hidden=!SB.sel;
+  const l=visibleSents();
+  if (!l.length){ $('sList').innerHTML = `<div class="empty">${n?'مافيش جمل في التصنيف ده.':'البنك فاضي. دوس 💬 جنب أي جملة في القايمة عشان تحفظها هنا، أو «⭐ استورد المميّزة»، أو «＋ جملة».'}</div>`; return; }
+  $('sList').innerHTML = `<div class="sgrid">${l.map(scard).join('')}</div>`;
+}
+function removeSents(ids){
+  const gone=S.sents.filter(s=>ids.includes(s.id)); if (!gone.length) return;
+  S.sents = S.sents.filter(s=>!ids.includes(s.id)); if (P) P.sents=S.sents;
+  SB.last={ owner:P, items:gone };
+  $('sUndoT').textContent = gone.length===1 ? 'اتمسحت جملة' : `اتمسح ${gone.length} جملة`;
+  $('sUndo').hidden=false; clearTimeout(SB.undoT); SB.undoT=setTimeout(()=>$('sUndo').hidden=true, 9000);
+  dirty(0); renderSents(); refreshAllSentBtns();
+}
+$('sUndoB').onclick = () => {
+  const l=SB.last; if (!l || l.owner!==P) return;
+  for (const s of l.items) if (!S.sents.some(x=>skey(x.de||x.ar)===skey(s.de||s.ar))) S.sents.push(s);
+  SB.last=null; $('sUndo').hidden=true; dirty(0); renderSents(); refreshAllSentBtns();
+};
+function editSent(s){
+  const isNew=!s; s=s||{de:'',en:'',ar:''}; const f=$('sForm');
+  for (const k of ['de','en','ar']) f.elements[k].value=s[k]||'';
+  f.dataset.id=isNew?'':s.id; $('sEdit').hidden=false; f.elements.de.focus();
+}
+$('sForm').addEventListener('submit', e => {
+  e.preventDefault(); const f=e.target, v={ de:f.elements.de.value.trim(), en:f.elements.en.value.trim(), ar:f.elements.ar.value.trim() };
+  if (!v.de && !v.ar) return;
+  let s=S.sents.find(x=>x.id===f.dataset.id);
+  if (!s){
+    if (S.sents.some(x=>skey(x.de||x.ar)===skey(v.de||v.ar))){ toast('الجملة دي موجودة في البنك.'); return; }
+    s={ id:uid(), t:null, e:null, known:false, added:Date.now(), order:S.sents.length }; S.sents.push(s); SB.filter='all'; $('sSearch').value='';
+  }
+  Object.assign(s, v); $('sEdit').hidden=true; dirty(0); renderSents(); refreshAllSentBtns();
+  if (s.de && (!s.en || !s.ar)) fillSents([s], true);
+});
+$('sCancel').onclick = () => $('sEdit').hidden=true;
+$('sList').addEventListener('click', e => {
+  if (SB.sel){ const c=e.target.closest('.sc'); if (c){ const id=c.dataset.id; SB.sel.has(id)?SB.sel.delete(id):SB.sel.add(id); renderSents(); } return; }
+  const b=e.target.closest('[data-a]'); if (!b) return; const card=b.closest('.sc'); const s=S.sents.find(x=>x.id===card.dataset.id); if (!s) return; const a=b.dataset.a;
+  if (a==='inline'){ if ($('sQuiz').value==='tr' && !SB.shown.has(s.id) && b.closest('.wtr')){ SB.shown.add(s.id); b.closest('.wtr').classList.remove('hide'); } else inlineEditS(b,s); return; }
+  if (a==='say'){ stop(); speak(s.de||s.ar, s.de?'de':'ar', S.run).catch(()=>{}); if ($('sQuiz').value==='de' && !SB.shown.has(s.id)){ SB.shown.add(s.id); renderSents(); } }
+  else if (a==='sayar'){ stop(); speak(s.ar,'ar',S.run).catch(()=>{}); }
+  else if (a==='reveal'){ if ($('sQuiz').value!=='none'){ SB.shown.has(s.id)?SB.shown.delete(s.id):SB.shown.add(s.id); renderSents(); } }
+  else if (a==='known'){ s.known=!s.known; dirty(); renderSents(); }
+  else if (a==='edit') editSent(s);
+  else if (a==='del') removeSents([s.id]);
+  else if (a==='jump'){ const i=S.items.findIndex(x=>s.t>=x.start-0.01 && s.t<x.end); if (i>=0){ closeSheets(); setCur(i); playFrom(i); } else toast('الجملة دي مش موجودة في الملف المفتوح دلوقتي.'); }
+});
+function inlineEditS(span, s){
+  const k=span.dataset.k, old=s[k]||'', inp=document.createElement('input');
+  inp.className='edin'; inp.value=old; inp.dir=k==='ar'?'rtl':'ltr'; inp.setAttribute('aria-label',{en:'الترجمة الإنجليزي',ar:'الترجمة العربي'}[k]);
+  span.replaceWith(inp); inp.focus(); inp.select();
+  let done=false;
+  const end=save=>{ if (done) return; done=true; const v=inp.value.trim(); if (save && v!==old){ s[k]=v; dirty(0); toast('اتصلّحت واتحفظت ✓',1500); } setTimeout(()=>{ if (!$('sList').querySelector('.edin')) renderSents(); }, 150); };
+  inp.addEventListener('keydown', e => { if (e.key==='Enter'){ e.preventDefault(); end(true); } else if (e.key==='Escape'){ e.stopPropagation(); end(false); } });
+  inp.addEventListener('blur', () => end(true)); inp.addEventListener('click', e => e.stopPropagation());
+}
+$('sList').addEventListener('keydown', e => { if (e.key!=='Enter' && e.key!==' ') return; if (e.target.classList.contains('ed') || (SB.sel && e.target.classList.contains('sc'))){ e.preventDefault(); e.target.click(); } });
+$('sChips').addEventListener('click', e => { const c=e.target.closest('[data-f]'); if (c){ SB.filter=c.dataset.f; renderSents(); } });
+['sSort','sHide','sQuiz'].forEach(id => $(id).addEventListener('change', () => { if (id==='sQuiz') SB.shown.clear(); store.set('shadow2.ssort',$('sSort').value); renderSents(); }));
+$('sSort').value = store.get('shadow2.ssort','film');
+$('sSearch').addEventListener('input', renderSents);
+$('bSents').onclick = () => { openSheet('sentSheet'); SB.sel=null; $('sUndo').hidden=true; renderSents(); };
+$('sAdd').onclick = () => editSent(null);
+$('sCur').onclick = () => { if (!S.items.length) return toast('حمّل ترجمة الأول.'); addSentence(S.cur); renderSents(); };
+$('sStar').onclick = importStarred;
+$('sTr').onclick = async () => { const b=$('sTr'); b.disabled=true; try{ await fillSents(S.sents); }finally{ b.disabled=false; } };
+$('sSel').onclick = () => { SB.sel = SB.sel ? null : new Set(); renderSents(); };
+$('sSelEnd').onclick = () => { SB.sel=null; renderSents(); };
+$('sSelAll').onclick = () => { SB.sel=new Set(visibleSents().map(s=>s.id)); renderSents(); };
+$('sSelDel').onclick = () => { const ids=[...(SB.sel||[])]; if (!ids.length) return toast('حدد جمل الأول.'); SB.sel=null; removeSents(ids); };
+$('sCsv').onclick = () => {
+  if (!S.sents.length) return toast('البنك فاضي.');
+  const q=v=>{ v=String(v??''); if (/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; };
+  const rows=[['Deutsch','English','العربي','الوقت','حفظتها']].concat(visibleSents().map(s=>[s.de,s.en,s.ar,s.t!=null?fmt(s.t):'',s.known?'نعم':'']));
+  download(new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}), safeName((P?P.name:'sample')+' - sentences')+'.csv');
+};
+$('sPrint').onclick = () => { document.body.classList.add('print-sents'); const done=()=>{ document.body.classList.remove('print-sents'); window.removeEventListener('afterprint',done); }; window.addEventListener('afterprint',done); window.print(); };
+
+/* ---------- highlight colours (long-press a card) ---------- */
+HL.bind($('wList'),'.wc',(el,c)=>{ const w=S.words.find(x=>x.id===el.dataset.id); if(!w) return; if(c) w.hl=c; else delete w.hl; dirty(); renderWords(); },el=>(S.words.find(x=>x.id===el.dataset.id)||{}).hl);
+HL.bind($('sList'),'.wc',(el,c)=>{ const s=S.sents.find(x=>x.id===el.dataset.id); if(!s) return; if(c) s.hl=c; else delete s.hl; dirty(); renderSents(); },el=>(S.sents.find(x=>x.id===el.dataset.id)||{}).hl);
 /* ---------- start: reopen the last project ---------- */
 setSpeed($('speed').value, false);
 S.loading=true; S.deRaw=toCues(SAMPLE_DE); S.arRaw=toCues(SAMPLE_AR); build(); applyBlur(); S.loading=false; setName();

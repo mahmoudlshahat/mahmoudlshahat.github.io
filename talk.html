@@ -56,6 +56,75 @@ window.PLG = (function(){
   }
   return {key,label,group,cmp,rank,fromFull,fromEnding};
 })();
+
+/* VB: classify German verbs: separable (trennbar) / inseparable (untrennbar) / either (um-, durch-, über-, unter-, wieder-, voll-) / plain */
+window.VB = (function(){
+  const SEP=['wieder','zusammen','zurecht','zurück','entgegen','vorbei','voraus','vorher','herunter','heraus','herein','herum','herüber','hinunter','hinaus','hinein','hinüber','weiter','nieder','dabei','dafür','dazu','davon','daran','dran','drauf','drin','statt','fest','fern','frei','rauf','raus','rein','rüber','runter','hoch','weg','heim','um','vor','nach','auf','aus','ein','mit','bei','her','hin','los','dar','teil','ab','an','zu'];
+  const VAR=['durch','über','unter','voll'];
+  const INS=['hinter','wider','miss','emp','ent','ver','zer','be','er'];
+  const GE=['gefallen','gehören','gelingen','genießen','gewinnen','gestehen','gebrauchen','gebären','gedenken','gefährden','genügen','gestalten','gebühren','gelangen','geschehen','gehorchen','gebieten','gestatten','gewöhnen','gewährleisten','gewähren','gewinnen'];
+  const FORCE_INS=new Set(['unterschreiben','unternehmen','unterstreichen','umgehen_x','überraschen','überlegen','überzeugen','untersuchen','unterrichten','unterhalten','unterstützen','unterscheiden','unterbrechen','überweisen','überprüfen','übertreiben','überwachen','überholen','übersetzen','durchschauen','durchsuchen','durchdringen','umgeben','umfassen','umringen','umzingeln','wiederholen','vollenden','vollbringen','vollziehen','umarmen','übernachten','erben','ernten','entern','abonnieren']);
+  const PLAINONLY=new Set(['beißen','beichten','beten','bellen','bergen','bersten','betteln','beben','dauern','danken','angeln','antworten','herrschen','hindern','losen','zucken','zuckern','einen','ankern','heilen','hinken','hocken','hoffen','freuen','freien','zittern','zögern','zwingen','zweifeln','zünden','zügeln','zischen','zurren']);
+  const ALLP=[...SEP.map(p=>[p,'sep']),...VAR.map(p=>[p,'var']),...INS.map(p=>[p,'insep'])].sort((a,b)=>b[0].length-a[0].length);
+  function clean(s){ s=String(s||'').toLowerCase().trim().replace(/\(.*?\)/g,' ').split(/[,;\/]/)[0].replace(/^sich\s+/,'').replace(/^(to|zu)\s+/,'').replace(/[|·]/g,'').trim(); return s.split(/\s+/)[0]; }
+  function kind(s){
+    const v=clean(s); if(!v||v.length<4) return 'plain';
+    if(PLAINONLY.has(v)) return 'plain';
+    if(FORCE_INS.has(v)) return 'insep';
+    if(GE.includes(v)) return 'insep';
+    for(const [p,k] of ALLP){ if(v.startsWith(p) && v.length>=p.length+3 && /(en|ern|eln|n)$/.test(v)) return k; }
+    return 'plain';
+  }
+  const LABEL={sep:'أفعال منفصلة (trennbar)',insep:'أفعال متصلة (untrennbar)',var:'يتغيّر حسب المعنى (durch- / über- / unter-)',plain:'أفعال عادية (بدون بادئة)'};
+  const ORDER=['sep','insep','var','plain'];
+  function prefix(s){ const v=clean(s); for(const [p] of ALLP){ if(v.startsWith(p)&&v.length>=p.length+3) return p; } return ''; }
+  return {kind,label:k=>LABEL[k],ORDER,prefix};
+})();
+</script><script>/* HL: long-press on a card/row -> pick a highlight colour; the whole cell gets coloured */
+window.HL=(function(){
+  const COLORS=[['1','#fff176','أصفر'],['2','#a5e8a0','أخضر'],['3','#8fd3ff','أزرق'],['4','#ffb3c7','وردي'],['5','#ffc27a','برتقالي'],['6','#d3b3ff','بنفسجي']];
+  const st=document.createElement('style');
+  st.textContent=COLORS.map(([k,c])=>`.hl-${k}{background:${c}!important;box-shadow:inset 5px 0 0 rgba(0,0,0,.28)}`).join('')+
+   `.hl-1,.hl-2,.hl-3,.hl-4,.hl-5,.hl-6{color:#1b1b1b}.hl-1 *:not(button),.hl-2 *:not(button),.hl-3 *:not(button),.hl-4 *:not(button),.hl-5 *:not(button),.hl-6 *:not(button){color:#1b1b1b!important}`+
+   `.hl-1 input,.hl-2 input,.hl-3 input,.hl-4 input,.hl-5 input,.hl-6 input,.hl-1 select,.hl-2 select,.hl-3 select,.hl-4 select,.hl-5 select,.hl-6 select{background:rgba(255,255,255,.55)!important;color:#1b1b1b!important}`+
+   `#hlPop{position:fixed;z-index:99999;background:#fff;color:#111;border:1px solid #bbb;border-radius:14px;padding:9px 10px;box-shadow:0 8px 28px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center;direction:rtl;font:14px system-ui,sans-serif;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center}`+
+   `#hlPop b{width:100%;text-align:center;font-size:12px;font-weight:600;color:#555}`+
+   `#hlPop button{width:38px;height:38px;border-radius:50%;border:2px solid rgba(0,0,0,.25);cursor:pointer;padding:0;font-size:16px;line-height:1;color:#111}`+
+   `#hlPop button.cur{border:3px solid #000}#hlPop button.clr{background:#fff}`+
+   `@media print{.hl-1,.hl-2,.hl-3,.hl-4,.hl-5,.hl-6{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`;
+  document.head.appendChild(st);
+  let pop=null;
+  function close(){ if(pop){ pop.remove(); pop=null; } }
+  function pick(x,y,cur,cb){
+    close(); pop=document.createElement('div'); pop.id='hlPop'; pop.setAttribute('role','dialog');
+    pop.innerHTML='<b>اختار لون للخانة</b>';
+    COLORS.forEach(([k,c,n])=>{ const b=document.createElement('button'); b.type='button'; b.style.background=c; b.title=n; b.setAttribute('aria-label',n); if(String(cur)===k) b.className='cur'; b.onclick=()=>{ close(); cb(k); }; pop.appendChild(b); });
+    const x0=document.createElement('button'); x0.type='button'; x0.className='clr'; x0.textContent='✕'; x0.title='شيل اللون'; x0.setAttribute('aria-label','شيل اللون'); x0.onclick=()=>{ close(); cb(''); }; pop.appendChild(x0);
+    document.body.appendChild(pop);
+    const r=pop.getBoundingClientRect(), W=innerWidth, H=innerHeight;
+    let left=Math.min(Math.max(8,x-r.width/2),W-r.width-8), top=y-r.height-14; if(top<8) top=Math.min(y+14,H-r.height-8);
+    pop.style.left=left+'px'; pop.style.top=top+'px';
+  }
+  document.addEventListener('pointerdown',e=>{ if(pop&&!pop.contains(e.target)) close(); },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
+  /* bind(root, selector, (el,color)=>void, getCur(el)) */
+  function bind(root,sel,apply,getCur){
+    if(!root) return; let tm=null,sx=0,sy=0,fired=0;
+    const stop=()=>{ clearTimeout(tm); tm=null; };
+    const fire=(el,x,y)=>{ fired=Date.now(); try{ getSelection().removeAllRanges(); }catch(e){} if(navigator.vibrate) try{ navigator.vibrate(25); }catch(e){} pick(x,y,getCur?getCur(el):'',c=>apply(el,c)); };
+    root.addEventListener('pointerdown',e=>{
+      if(e.button>0) return; const el=e.target.closest(sel); if(!el||!root.contains(el)) return;
+      sx=e.clientX; sy=e.clientY; stop(); tm=setTimeout(()=>{ tm=null; fire(el,sx,sy); },480);
+    });
+    root.addEventListener('pointermove',e=>{ if(tm&&Math.hypot(e.clientX-sx,e.clientY-sy)>10) stop(); });
+    ['pointerup','pointercancel','pointerleave'].forEach(n=>root.addEventListener(n,stop));
+    root.addEventListener('scroll',stop,true);
+    root.addEventListener('contextmenu',e=>{ const el=e.target.closest(sel); if(!el) return; e.preventDefault(); if(Date.now()-fired>700) fire(el,e.clientX,e.clientY); });
+    root.addEventListener('selectstart',e=>{ if(tm||Date.now()-fired<900) e.preventDefault(); });
+    root.addEventListener('click',e=>{ if(Date.now()-fired<700){ e.stopPropagation(); e.preventDefault(); } },true);
+  }
+  return {COLORS,bind,pick,close};
+})();
 </script><meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>German Vocabulary - 3 Display Modes + Speed Drill</title>
@@ -1976,7 +2045,11 @@ function renderTable() {
       if (groups.der.length > 0) { html += `<div class="section-header der">♂ der — مذكر (${groups.der.length})</div>`; html += plBlocks(groups.der, renderGroupTable); }
       if (groups.die.length > 0) { html += `<div class="section-header die">♀ die — مؤنث (${groups.die.length})</div>`; html += plBlocks(groups.die, renderGroupTable); }
       if (groups.das.length > 0) { html += `<div class="section-header das">⚪ das — محايد (${groups.das.length})</div>`; html += plBlocks(groups.das, renderGroupTable); }
-      if (groups.verb.length > 0) { html += `<div class="section-header verbs">🔧 أفعال (${groups.verb.length})</div>`; html += renderGroupTable(groups.verb); }
+      if (groups.verb.length > 0) {
+        html += `<div class="section-header verbs">🔧 أفعال (${groups.verb.length})</div>`;
+        const vs = groups.verb.slice().sort((a,b)=> (VB.prefix(a.german)||'zz').localeCompare(VB.prefix(b.german)||'zz','de') || String(a.german).localeCompare(String(b.german),'de'));
+        for (const k of VB.ORDER) { const a = vs.filter(w => VB.kind(w.german) === k); if (a.length) { html += `<div class="section-header verbs" style="font-size:.9em;opacity:.9">${VB.label(k)} (${a.length})</div>`; html += renderGroupTable(a); } }
+      }
       if (groups.none.length > 0) { html += `<div class="section-header others">📝 أخرى (${groups.none.length})</div>`; html += renderGroupTable(groups.none); }
       container.innerHTML = html;
     }
@@ -2078,14 +2151,15 @@ function renderCell(w, idx) {
     articleTag = `<span class="article-tag ${articleClass}">${w.article}</span>`;
   }
 
-  return `<td class="col-num">${idx + 1}</td>` +
-    `<td class="col-de speak-de" data-i="${idx}" role="button">` +
+  const hc = w.hl ? ' hl-' + w.hl : '';
+  return `<td class="col-num${hc}" data-hi="${idx}">${idx + 1}</td>` +
+    `<td class="col-de speak-de${hc}" data-i="${idx}" data-hi="${idx}" role="button">` +
       `<div style="direction: ltr; text-align: left;">${articleTag}<strong style="color:#1e3c72;">${w.german}</strong> 🔊</div>` +
       `<span class="pron">${w.pron}</span>` +
       `${pl}` +
       `${lv}` +
     `</td>` +
-    `<td class="col-trans">` +
+    `<td class="col-trans${hc}" data-hi="${idx}">` +
       `<span class="en-line">${w.english || '...'} ${enBtn}</span>` +
       `<span class="ar-line">${w.arabic || '...'} ${arBtn}</span>` +
     `</td>`;
@@ -2110,7 +2184,7 @@ function renderThreeCol() {
     const colItem = w => {
       const idx = currentWords.indexOf(w);
       const pluralLine = w.pluralFull ? `<span class="w-plural">جمع: ${w.pluralFull}</span>` : '';
-      return `<div class="col-item" data-i="${idx}" title="اضغط للنطق">
+      return `<div class="col-item${w.hl ? ' hl-' + w.hl : ''}" data-i="${idx}" data-hi="${idx}" title="اضغط للنطق">
         <span class="w-de">${w.article ? w.article + ' ' : ''}${w.german}</span>
         ${pluralLine}
         <span class="w-tr">${w.english || ''}</span>
@@ -2131,9 +2205,12 @@ function renderThreeCol() {
 
   if (groups.verb.length > 0 || groups.none.length > 0) {
     html += `<div class="three-col-grid" style="margin-top:10px;">`;
-    html += makeCol('🔧 أفعال', groups.verb, 'verb-col');
+    const vsp = groups.verb.slice().sort((a,b)=> (VB.prefix(a.german)||'zz').localeCompare(VB.prefix(b.german)||'zz','de') || String(a.german).localeCompare(String(b.german),'de'));
+    html += makeCol('↗ أفعال منفصلة', vsp.filter(w => VB.kind(w.german)==='sep'), 'verb-col');
+    html += makeCol('🔗 أفعال متصلة', vsp.filter(w => VB.kind(w.german)==='insep'), 'verb-col');
+    html += makeCol('🔧 أفعال أخرى (عادية / حسب المعنى)', vsp.filter(w => ['plain','var'].includes(VB.kind(w.german))), 'verb-col');
+    html += `</div><div class="three-col-grid" style="margin-top:10px;">`;
     html += makeCol('📝 أخرى', groups.none, 'other-col');
-    html += `<div></div>`;
     html += `</div>`;
   }
 
@@ -2714,6 +2791,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   const ov = window.setViewMode; window.setViewMode = function (m) { const r = ov.apply(this, arguments); b.hidden = (m !== 'conversation'); apply(); return r; };
   apply();
 })();
+</script>
+<script>
+HL.bind(document.getElementById('resultsContainer'),'[data-hi]',(el,c)=>{
+  const i=+el.dataset.hi, w=currentWords[i]; if(!w) return; if(c) w.hl=c; else delete w.hl;
+  document.querySelectorAll('#resultsContainer [data-hi="'+i+'"]').forEach(n=>{ n.className=n.className.replace(/\s*\bhl-\d\b/g,''); if(c) n.classList.add('hl-'+c); });
+  autoSaveCurrentProject();
+},el=>(currentWords[+el.dataset.hi]||{}).hl);
 </script>
 <script>
 /* when the app has no Arabic/German/English voice (common in HTML-to-APK converters), read with Google online */

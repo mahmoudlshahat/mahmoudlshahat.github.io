@@ -56,6 +56,75 @@ window.PLG = (function(){
   }
   return {key,label,group,cmp,rank,fromFull,fromEnding};
 })();
+
+/* VB: classify German verbs: separable (trennbar) / inseparable (untrennbar) / either (um-, durch-, über-, unter-, wieder-, voll-) / plain */
+window.VB = (function(){
+  const SEP=['wieder','zusammen','zurecht','zurück','entgegen','vorbei','voraus','vorher','herunter','heraus','herein','herum','herüber','hinunter','hinaus','hinein','hinüber','weiter','nieder','dabei','dafür','dazu','davon','daran','dran','drauf','drin','statt','fest','fern','frei','rauf','raus','rein','rüber','runter','hoch','weg','heim','um','vor','nach','auf','aus','ein','mit','bei','her','hin','los','dar','teil','ab','an','zu'];
+  const VAR=['durch','über','unter','voll'];
+  const INS=['hinter','wider','miss','emp','ent','ver','zer','be','er'];
+  const GE=['gefallen','gehören','gelingen','genießen','gewinnen','gestehen','gebrauchen','gebären','gedenken','gefährden','genügen','gestalten','gebühren','gelangen','geschehen','gehorchen','gebieten','gestatten','gewöhnen','gewährleisten','gewähren','gewinnen'];
+  const FORCE_INS=new Set(['unterschreiben','unternehmen','unterstreichen','umgehen_x','überraschen','überlegen','überzeugen','untersuchen','unterrichten','unterhalten','unterstützen','unterscheiden','unterbrechen','überweisen','überprüfen','übertreiben','überwachen','überholen','übersetzen','durchschauen','durchsuchen','durchdringen','umgeben','umfassen','umringen','umzingeln','wiederholen','vollenden','vollbringen','vollziehen','umarmen','übernachten','erben','ernten','entern','abonnieren']);
+  const PLAINONLY=new Set(['beißen','beichten','beten','bellen','bergen','bersten','betteln','beben','dauern','danken','angeln','antworten','herrschen','hindern','losen','zucken','zuckern','einen','ankern','heilen','hinken','hocken','hoffen','freuen','freien','zittern','zögern','zwingen','zweifeln','zünden','zügeln','zischen','zurren']);
+  const ALLP=[...SEP.map(p=>[p,'sep']),...VAR.map(p=>[p,'var']),...INS.map(p=>[p,'insep'])].sort((a,b)=>b[0].length-a[0].length);
+  function clean(s){ s=String(s||'').toLowerCase().trim().replace(/\(.*?\)/g,' ').split(/[,;\/]/)[0].replace(/^sich\s+/,'').replace(/^(to|zu)\s+/,'').replace(/[|·]/g,'').trim(); return s.split(/\s+/)[0]; }
+  function kind(s){
+    const v=clean(s); if(!v||v.length<4) return 'plain';
+    if(PLAINONLY.has(v)) return 'plain';
+    if(FORCE_INS.has(v)) return 'insep';
+    if(GE.includes(v)) return 'insep';
+    for(const [p,k] of ALLP){ if(v.startsWith(p) && v.length>=p.length+3 && /(en|ern|eln|n)$/.test(v)) return k; }
+    return 'plain';
+  }
+  const LABEL={sep:'أفعال منفصلة (trennbar)',insep:'أفعال متصلة (untrennbar)',var:'يتغيّر حسب المعنى (durch- / über- / unter-)',plain:'أفعال عادية (بدون بادئة)'};
+  const ORDER=['sep','insep','var','plain'];
+  function prefix(s){ const v=clean(s); for(const [p] of ALLP){ if(v.startsWith(p)&&v.length>=p.length+3) return p; } return ''; }
+  return {kind,label:k=>LABEL[k],ORDER,prefix};
+})();
+</script><script>/* HL: long-press on a card/row -> pick a highlight colour; the whole cell gets coloured */
+window.HL=(function(){
+  const COLORS=[['1','#fff176','أصفر'],['2','#a5e8a0','أخضر'],['3','#8fd3ff','أزرق'],['4','#ffb3c7','وردي'],['5','#ffc27a','برتقالي'],['6','#d3b3ff','بنفسجي']];
+  const st=document.createElement('style');
+  st.textContent=COLORS.map(([k,c])=>`.hl-${k}{background:${c}!important;box-shadow:inset 5px 0 0 rgba(0,0,0,.28)}`).join('')+
+   `.hl-1,.hl-2,.hl-3,.hl-4,.hl-5,.hl-6{color:#1b1b1b}.hl-1 *:not(button),.hl-2 *:not(button),.hl-3 *:not(button),.hl-4 *:not(button),.hl-5 *:not(button),.hl-6 *:not(button){color:#1b1b1b!important}`+
+   `.hl-1 input,.hl-2 input,.hl-3 input,.hl-4 input,.hl-5 input,.hl-6 input,.hl-1 select,.hl-2 select,.hl-3 select,.hl-4 select,.hl-5 select,.hl-6 select{background:rgba(255,255,255,.55)!important;color:#1b1b1b!important}`+
+   `#hlPop{position:fixed;z-index:99999;background:#fff;color:#111;border:1px solid #bbb;border-radius:14px;padding:9px 10px;box-shadow:0 8px 28px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center;direction:rtl;font:14px system-ui,sans-serif;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center}`+
+   `#hlPop b{width:100%;text-align:center;font-size:12px;font-weight:600;color:#555}`+
+   `#hlPop button{width:38px;height:38px;border-radius:50%;border:2px solid rgba(0,0,0,.25);cursor:pointer;padding:0;font-size:16px;line-height:1;color:#111}`+
+   `#hlPop button.cur{border:3px solid #000}#hlPop button.clr{background:#fff}`+
+   `@media print{.hl-1,.hl-2,.hl-3,.hl-4,.hl-5,.hl-6{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`;
+  document.head.appendChild(st);
+  let pop=null;
+  function close(){ if(pop){ pop.remove(); pop=null; } }
+  function pick(x,y,cur,cb){
+    close(); pop=document.createElement('div'); pop.id='hlPop'; pop.setAttribute('role','dialog');
+    pop.innerHTML='<b>اختار لون للخانة</b>';
+    COLORS.forEach(([k,c,n])=>{ const b=document.createElement('button'); b.type='button'; b.style.background=c; b.title=n; b.setAttribute('aria-label',n); if(String(cur)===k) b.className='cur'; b.onclick=()=>{ close(); cb(k); }; pop.appendChild(b); });
+    const x0=document.createElement('button'); x0.type='button'; x0.className='clr'; x0.textContent='✕'; x0.title='شيل اللون'; x0.setAttribute('aria-label','شيل اللون'); x0.onclick=()=>{ close(); cb(''); }; pop.appendChild(x0);
+    document.body.appendChild(pop);
+    const r=pop.getBoundingClientRect(), W=innerWidth, H=innerHeight;
+    let left=Math.min(Math.max(8,x-r.width/2),W-r.width-8), top=y-r.height-14; if(top<8) top=Math.min(y+14,H-r.height-8);
+    pop.style.left=left+'px'; pop.style.top=top+'px';
+  }
+  document.addEventListener('pointerdown',e=>{ if(pop&&!pop.contains(e.target)) close(); },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
+  /* bind(root, selector, (el,color)=>void, getCur(el)) */
+  function bind(root,sel,apply,getCur){
+    if(!root) return; let tm=null,sx=0,sy=0,fired=0;
+    const stop=()=>{ clearTimeout(tm); tm=null; };
+    const fire=(el,x,y)=>{ fired=Date.now(); try{ getSelection().removeAllRanges(); }catch(e){} if(navigator.vibrate) try{ navigator.vibrate(25); }catch(e){} pick(x,y,getCur?getCur(el):'',c=>apply(el,c)); };
+    root.addEventListener('pointerdown',e=>{
+      if(e.button>0) return; const el=e.target.closest(sel); if(!el||!root.contains(el)) return;
+      sx=e.clientX; sy=e.clientY; stop(); tm=setTimeout(()=>{ tm=null; fire(el,sx,sy); },480);
+    });
+    root.addEventListener('pointermove',e=>{ if(tm&&Math.hypot(e.clientX-sx,e.clientY-sy)>10) stop(); });
+    ['pointerup','pointercancel','pointerleave'].forEach(n=>root.addEventListener(n,stop));
+    root.addEventListener('scroll',stop,true);
+    root.addEventListener('contextmenu',e=>{ const el=e.target.closest(sel); if(!el) return; e.preventDefault(); if(Date.now()-fired>700) fire(el,e.clientX,e.clientY); });
+    root.addEventListener('selectstart',e=>{ if(tm||Date.now()-fired<900) e.preventDefault(); });
+    root.addEventListener('click',e=>{ if(Date.now()-fired<700){ e.stopPropagation(); e.preventDefault(); } },true);
+  }
+  return {COLORS,bind,pick,close};
+})();
 </script><meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>كتاب ألماني تفاعلي</title>
@@ -239,6 +308,10 @@ input[type=range]{width:90px;accent-color:var(--accent)}
 #pop .de{font-size:18px;font-weight:700;line-height:1.45;overflow-wrap:anywhere;max-height:30vh;overflow:auto}
 #pop .en{margin-top:8px;padding-top:8px;border-top:1px solid var(--pop-line);font-size:16px;line-height:1.5;color:var(--accent);overflow-wrap:anywhere;max-height:30vh;overflow:auto;min-height:24px}
 #pop .en.err{color:var(--err);font-size:14px}
+#pop .en.ar{direction:rtl;text-align:right;font-size:19px;color:var(--ok,#2e8b57);margin-top:6px;padding-top:6px}
+#qbar{display:none;position:sticky;top:0;z-index:49;gap:6px;align-items:center;overflow-x:auto;padding:4px 8px;background:var(--bar);border-bottom:1px solid var(--line);direction:ltr}
+#qbar .seg,#qbar .btn{flex:0 0 auto}#qbar .seg button{padding:4px 9px;min-height:32px;font-size:13px}#qbar .btn{min-height:32px;padding:3px 10px}
+@media (max-width:640px){ #qbar.on{display:flex} }
 #pop .alts{margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
 #pop .alts b{color:var(--ink);font-weight:600;margin-right:6px}
 #pop .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--pop-line);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
@@ -319,6 +392,8 @@ input[type=range]{width:90px;accent-color:var(--accent)}
     <details id="setMenu"><summary class="btn">⚙ إعدادات</summary>
       <div class="setpop">
         <button class="btn" id="trBtn" type="button" aria-pressed="true">ترجمة أثناء القراءة</button>
+        <label class="small">اللغات اللي تظهر في الترجمة</label>
+        <div class="seg" role="group" aria-label="لغات الترجمة"><button type="button" data-lang="de" aria-pressed="true">ألماني</button><button type="button" data-lang="en" aria-pressed="true">إنجليزي</button><button type="button" data-lang="ar" aria-pressed="true">عربي</button></div>
         <button class="btn" id="colBtn" type="button" aria-pressed="true" title="لو الصفحة فيها عمودين: يقرأ العمود الأول كله وبعده التاني (بدل ما يخلط السطرين مع بعض)">فصل الأعمدة: شغّال</button>
         <button class="btn" id="autoBtn" type="button" aria-pressed="true">نطق تلقائي</button>
         <button class="btn" id="testBtn" type="button">🔊 اختبار الصوت</button>
@@ -334,6 +409,16 @@ input[type=range]{width:90px;accent-color:var(--accent)}
     <span id="bankCov" style="font-size:13px;font-weight:600;white-space:nowrap"></span>
     <span id="cov" style="font-size:13px;font-weight:600;white-space:nowrap"></span></div>
   <span class="sp"></span>
+</div>
+
+<div id="qbar" role="toolbar" aria-label="شريط سريع">
+  <div class="seg" role="group" aria-label="وحدة الضغط">
+    <button type="button" data-mode="word" aria-pressed="true">كلمة</button><button type="button" data-mode="sentence" aria-pressed="false">جملة</button><button type="button" data-mode="para" aria-pressed="false">محادثة</button><button type="button" data-mode="select" aria-pressed="false">✎ حر</button>
+  </div>
+  <div class="seg" role="group" aria-label="لغات الترجمة"><button type="button" data-lang="de" aria-pressed="true">DE</button><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="ar" aria-pressed="true">ع</button></div>
+  <button class="btn" id="qSet" type="button" aria-label="الإعدادات">⚙</button>
+  <button class="btn" id="qRead" type="button" aria-label="اقرأ">▶</button>
+  <button class="btn" id="qOut" type="button" aria-label="تصغير">−</button><button class="btn" id="qIn" type="button" aria-label="تكبير">+</button>
 </div>
 
 <div id="hint" style="direction:rtl;text-align:center;font-size:13px;padding:6px 12px;background:var(--accent-soft);color:var(--ink)">اضغط على أي كلمة في الكتاب: تتنطق وتتترجم</div>
@@ -412,6 +497,7 @@ input[type=range]{width:90px;accent-color:var(--accent)}
   </div>
   <div class="de" id="popDe" lang="de"></div>
   <div class="en" id="popEn" lang="en"></div>
+  <div class="en ar" id="popAr" lang="ar" dir="rtl"></div>
   <div class="alts" id="popAlts"></div>
 </div>
 
@@ -445,10 +531,11 @@ const $ = s => document.querySelector(s);
 const pagesEl = $('#pages'), pop = $('#pop');
 
 /* ---------------- settings ---------------- */
-const S = { cols:true, readTr:true, mode:'word', auto:true, rate:0.9, voice:'', theme:'', fit:true, zoom:1 };
+const S = { cols:true, readTr:true, mode:'word', auto:true, rate:0.9, voice:'', theme:'', fit:true, zoom:1, lang:{de:true,en:true,ar:true} };
 try { Object.assign(S, JSON.parse(localStorage.getItem('dbook.settings')||'{}')); } catch(e){}
 const saveS = () => { try{ localStorage.setItem('dbook.settings', JSON.stringify(S)); }catch(e){} };
 if (S.mode==='line') S.mode='word';
+if (!S.lang || typeof S.lang!=='object') S.lang={de:true,en:true,ar:true};
 if (S.theme) document.documentElement.dataset.theme = S.theme;
 
 let selPending = null;
@@ -481,7 +568,7 @@ window.addEventListener('drop', e => { const fs=[...e.dataTransfer.files].filter
 
 document.querySelectorAll('[data-mode]').forEach(b => {
   b.setAttribute('aria-pressed', String(b.dataset.mode===S.mode));
-  b.onclick = () => { S.mode=b.dataset.mode; saveS(); document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed', String(x===b))); closePop(); };
+  b.onclick = () => { S.mode=b.dataset.mode; saveS(); document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed', String(x.dataset.mode===b.dataset.mode))); closePop(); };
 });
 const autoBtn = $('#autoBtn'); autoBtn.setAttribute('aria-pressed', String(S.auto));
 autoBtn.onclick = () => { S.auto=!S.auto; autoBtn.setAttribute('aria-pressed', String(S.auto)); saveS(); };
@@ -605,8 +692,8 @@ const HINTS = { word:'اضغط على أي كلمة في الكتاب: تتنط�
 const setHint = () => { $('#hint').textContent = HINTS[S.mode] || HINTS.word; pagesEl.classList.toggle('selmode', S.mode==='select'); selPending=null; };
 document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', setHint)); setHint();
 const colBtn = $('#colBtn'); colBtn.setAttribute('aria-pressed', String(S.cols));
-$('#setMenu').addEventListener('toggle', () => { const sm = $('#setMenu'); if (sm.open) $('#setMenu').style.setProperty('--setTop', Math.round(sm.getBoundingClientRect().bottom+6)+'px'); });
-document.addEventListener('click', e => { const sm = $('#setMenu'); if (sm.open && !sm.contains(e.target)) sm.open = false; });
+$('#setMenu').addEventListener('toggle', () => { const sm = $('#setMenu'); if (sm.open) { const q=$('#qbar'), useQ = q.classList.contains('on') && getComputedStyle(q).display!=='none'; sm.style.setProperty('--setTop', Math.round((useQ ? q.getBoundingClientRect().bottom : sm.getBoundingClientRect().bottom)+6)+'px'); } });
+document.addEventListener('click', e => { const sm = $('#setMenu'); if (sm.open && !sm.contains(e.target) && !e.target.closest('#qSet')) sm.open = false; });
 const colLabel = () => { colBtn.textContent = 'فصل الأعمدة: '+(S.cols?'شغّال':'مقفول'); };
 colLabel();
 colBtn.onclick = () => { S.cols=!S.cols; colBtn.setAttribute('aria-pressed', String(S.cols)); colLabel(); saveS(); stopReading(); closePop(); if (pages.length) setZoom(zoom, S.fit); toast(S.cols ? 'الأعمدة بتتقرأ عمود عمود' : 'القراءة سطر سطر على عرض الصفحة'); };
@@ -819,6 +906,28 @@ async function translate(text, signal){
   return res;
 }
 
+/* ---------------- translation de -> ar ---------------- */
+const cacheAr = new Map();
+try { for (const [k,v] of JSON.parse(localStorage.getItem('dbook.trar')||'[]')) cacheAr.set(k,v); } catch(e){}
+function persistAr(){ const arr=[...cacheAr]; for (const n of [20000,8000,3000,1000]) { try { localStorage.setItem('dbook.trar', JSON.stringify(arr.slice(-n))); return; } catch(e){} } }
+async function translateAr(text, signal){
+  const key = text.toLowerCase(); if (cacheAr.has(key)) return cacheAr.get(key);
+  if (!navigator.onLine) throw new Error('offline');
+  const parts = text.length > 900 ? chunkText(text, 800) : [text]; const outs = [];
+  for (const p of parts) {
+    const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=de&tl=ar&dt=t&q='+encodeURIComponent(p), {signal});
+    if (!r.ok) throw new Error('gtx '+r.status);
+    const d = await r.json(); outs.push((d[0]||[]).map(x=>x[0]).join(''));
+  }
+  const res = outs.join(' '); if (!res) throw new Error('empty'); cacheAr.set(key,res); persistAr(); return res;
+}
+function applyLang(){
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(!!S.lang[b.dataset.lang])));
+  $('#popDe').style.display = S.lang.de ? '' : 'none'; $('#popEn').style.display = S.lang.en ? '' : 'none'; $('#popAr').style.display = S.lang.ar ? '' : 'none'; $('#popAlts').style.display = S.lang.en ? '' : 'none';
+}
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { const k=b.dataset.lang; S.lang[k]=!S.lang[k]; if (!S.lang.de && !S.lang.en && !S.lang.ar) { S.lang[k]=true; toast('لازم لغة واحدة على الأقل'); } saveS(); applyLang(); if (!pop.hidden && popText) showUnit(popPg, popEls, popText, $('#popKind').textContent, true); });
+applyLang();
+
 /* ---------------- popover ---------------- */
 let popPg = null, popCtl = null, popEls = [], popText = '';
 function closePop(){
@@ -838,7 +947,7 @@ async function showUnit(pg, els, text, kind, noSpeak){
   popEls = els; popText = text;
   els.forEach(e => { e.classList.add('sel'); if (kind!=='Wort') e.classList.add('s'); });
   $('#popKind').textContent = kind; $('#popDe').textContent = text;
-  const en = $('#popEn'); en.className='en'; en.textContent='… الترجمة'; $('#popAlts').innerHTML='';
+  applyLang(); const en = $('#popEn'); en.className='en'; en.textContent='… الترجمة'; $('#popAlts').innerHTML=''; const ar = $('#popAr'); ar.className='en ar'; ar.textContent='… الترجمة بالعربي';
   // position inside the page element
   pg.el.appendChild(pop); pop.hidden = false;
   const pr = pg.el.getBoundingClientRect();
@@ -853,6 +962,8 @@ async function showUnit(pg, els, text, kind, noSpeak){
   if (S.auto && !noSpeak) speak(text);
   if (popCtl) popCtl.abort(); popCtl = new AbortController();
   const mine = popCtl;
+  if (S.lang.ar) translateAr(text, mine.signal).then(t => { if (!mine.signal.aborted) ar.textContent = t; }).catch(e => { if (mine.signal.aborted) return; ar.className='en ar err'; ar.textContent = navigator.onLine ? 'تعذّر جلب الترجمة العربية.' : 'الترجمة العربية محتاجة نت (أول مرة بس لكل كلمة).'; });
+  if (!S.lang.en) return;
   try {
     const r = await translate(text, mine.signal);
     if (mine.signal.aborted) return;
@@ -1474,7 +1585,7 @@ pagesEl.addEventListener('click', e => {
   const u = unitFor(p, rec); if (!u) return;
   showUnit(p, u.els, u.text, u.kind);
 });
-document.addEventListener('click', e => { if (!e.target.closest('#pages') && !e.target.closest('#pop') && !e.target.closest('#bar') && !e.target.closest('#bank') && !e.target.closest('#prDlg') && !e.target.closest('#hb')) closePop(); });
+document.addEventListener('click', e => { if (!e.target.closest('#pages') && !e.target.closest('#pop') && !e.target.closest('#bar') && !e.target.closest('#qbar') && !e.target.closest('#bank') && !e.target.closest('#prDlg') && !e.target.closest('#hb')) closePop(); });
 
 /* ================= word bank (per page: Artikel + Deutsch / English / عربي) ================= */
 const lsLoad = (k) => { try { return new Map(JSON.parse(localStorage.getItem(k)||'[]')); } catch(e){ return new Map(); } };
@@ -1727,6 +1838,8 @@ async function buildPageRows(n, rows, onProg, addNew=true){
 
 /* ---- categories, colours ---- */
 const catOf = r => r.type==='h' ? 'h' : r.kind==='v' ? 'v' : (r.kind==='n' && r.art) ? r.art.split('/')[0] : (r.kind==='p' || (r.kind==='o' && CLOSED.has(lc(r.de)))) ? 'p' : 'o';
+const vkey = r => catOf(r)==='v' ? VB.kind(r.de) : '';
+const vcmp = (a,b) => VB.ORDER.indexOf(vkey(a))-VB.ORDER.indexOf(vkey(b)) || (VB.prefix(a.de)||'zz').localeCompare(VB.prefix(b.de)||'zz','de');
 const CAT_ORDER = { der:0, die:1, das:2, v:3, p:4, o:5, h:6 };
 const CAT_NAME = { der:'der', die:'die', das:'das', v:'أفعال', p:'حروف (أدوات وضمائر وحروف جر)', o:'أخرى (صفات وظروف وغيرها)' };
 const kindToSel = r => r.kind==='v' ? 'v' : r.kind==='n' ? (r.art||'n') : catOf(r)==='p' ? 'p' : 'o';
@@ -1766,10 +1879,10 @@ function setScope(sc){
 }
 addEventListener('pagehide', flushBank); document.addEventListener('visibilitychange', () => { if (document.hidden) flushBank(); });
 function renderChips(){
-  const box = $('#bChips'); const counts = { all:0, der:0, die:0, das:0, v:0, p:0, o:0 };
-  bankRows.forEach(r => { if (r.type==='h') return; counts.all++; counts[catOf(r)]++; });
+  const box = $('#bChips'); const counts = { all:0, der:0, die:0, das:0, v:0, vs:0, vi:0, p:0, o:0 };
+  bankRows.forEach(r => { if (r.type==='h') return; counts.all++; counts[catOf(r)]++; if (catOf(r)==='v') { const k=VB.kind(r.de); if (k==='sep') counts.vs++; else if (k==='insep') counts.vi++; } });
   box.innerHTML = '';
-  [['all','الكل'],['der','der'],['die','die'],['das','das'],['v','أفعال'],['p','حروف'],['o','أخرى']].forEach(([k,label]) => {
+  [['all','الكل'],['der','der'],['die','die'],['das','das'],['v','أفعال'],['vs','↗ منفصلة'],['vi','🔗 متصلة'],['p','حروف'],['o','أخرى']].forEach(([k,label]) => {
     const b = document.createElement('button'); b.type='button'; b.className='chip'+(['der','die','das'].includes(k)?' c-'+k:''); b.textContent = label+' ('+counts[k]+')'; b.setAttribute('aria-pressed', String(bankFilter===k));
     b.onclick = () => { bankFilter = k; resetBank(); }; box.appendChild(b);
   });
@@ -1782,16 +1895,17 @@ function renderBank(){
   let list = bankRows.slice();
   const plain = bankFilter==='all' && bankSort==='page' && !q;
   if (!plain) list = list.filter(r => r.type!=='h');
-  if (bankFilter!=='all') list = list.filter(r => catOf(r)===bankFilter);
+  if (bankFilter==='vs') list = list.filter(r => catOf(r)==='v' && VB.kind(r.de)==='sep'); else if (bankFilter==='vi') list = list.filter(r => catOf(r)==='v' && VB.kind(r.de)==='insep'); else if (bankFilter!=='all') list = list.filter(r => catOf(r)===bankFilter);
   if (q) list = list.filter(r => lc(r.de).includes(q) || lc(r.en||'').includes(q) || (r.ar||'').includes(q));
   if (bankSort==='az') list.sort((a,b)=>lc(a.de).localeCompare(lc(b.de),'de'));
-  else if (bankSort==='type') list.sort((a,b)=> (CAT_ORDER[catOf(a)]-CAT_ORDER[catOf(b)]) || lc(a.de).localeCompare(lc(b.de),'de'));
+  else if (bankSort==='type') { list.sort((a,b)=> (CAT_ORDER[catOf(a)]-CAT_ORDER[catOf(b)]) || (catOf(a)==='v' ? vcmp(a,b) : 0) || lc(a.de).localeCompare(lc(b.de),'de'));
+    const out2 = []; let lk2 = null; list.forEach(r => { if (catOf(r)==='v') { const k = vkey(r); if (k!==lk2) { out2.push({ type:'sep', label: VB.label(k) }); lk2 = k; } } else lk2 = null; out2.push(r); }); list = out2; }
   else if (bankSort==='pl') {
     const NN = ['der','die','das'], pk = r => (NN.includes(catOf(r)) && window.PLG) ? PLG.key(r.de, r.pl) : '';
-    list.sort((a,b)=> (CAT_ORDER[catOf(a)]-CAT_ORDER[catOf(b)]) || (pk(a)!==pk(b) ? PLG.cmp(pk(a),pk(b)) : 0) || lc(a.de).localeCompare(lc(b.de),'de'));
+    list.sort((a,b)=> (CAT_ORDER[catOf(a)]-CAT_ORDER[catOf(b)]) || (catOf(a)==='v' ? vcmp(a,b) : (pk(a)!==pk(b) ? PLG.cmp(pk(a),pk(b)) : 0)) || lc(a.de).localeCompare(lc(b.de),'de'));
     const out = []; let lc0 = null, lk = null;
-    list.forEach(r => { const c = catOf(r), k = pk(r);
-      if (c!==lc0 || k!==lk) { out.push({ type:'sep', label: NN.includes(c) ? c+' · '+PLG.label(k) : (CAT_NAME[c]||c) }); lc0=c; lk=k; }
+    list.forEach(r => { const c = catOf(r), k = c==='v' ? vkey(r) : pk(r);
+      if (c!==lc0 || k!==lk) { out.push({ type:'sep', label: NN.includes(c) ? c+' · '+PLG.label(k) : c==='v' ? 'أفعال · '+VB.label(k) : (CAT_NAME[c]||c) }); lc0=c; lk=k; }
       out.push(r); });
     list = out;
   }
@@ -1805,7 +1919,7 @@ function renderBank(){
       const w = document.createElement('div'); w.className='ac'; w.appendChild(dl); row.append(h, w); box.appendChild(row); return;
     }
     const cat = catOf(r);
-    row.className = 'br'+(['der','die','das'].includes(cat)?' k-'+cat:'')+(r.en?'':' empty-en')+(r.ar?'':' empty-ar');
+    row.className = 'br'+(['der','die','das'].includes(cat)?' k-'+cat:'')+(r.en?'':' empty-en')+(r.ar?'':' empty-ar')+(r.hl?' hl-'+r.hl:''); row._r = r;
     const sel = document.createElement('select'); sel.className='art'; sel.title='نوع الكلمة';
     const opts = [['o','أخرى'],['p','حرف'],['der','der'],['die','die'],['das','das'],['v','فعل'],['n','اسم؟']];
     if (r.kind==='n' && r.art && !opts.some(o=>o[0]===r.art)) opts.push([r.art, r.art]);
@@ -1819,7 +1933,8 @@ function renderBank(){
     bind(de,'de'); bind(pl,'pl'); bind(en,'en'); bind(ar,'ar');
     const ac = document.createElement('div'); ac.className='ac';
     const sp = document.createElement('button'); sp.type='button'; sp.textContent='🔊'; sp.title='نطق'; sp.onclick = () => speak(((r.art||'').split('/')[0]+' '+r.de).trim());
-    ac.append(sp, dl);
+    const hb = document.createElement('button'); hb.type='button'; hb.textContent='🎨'; hb.title='لوّن الخانة'; hb.onclick = () => { const q=hb.getBoundingClientRect(); HL.pick(q.left+q.width/2, q.top, r.hl, c => setHl(row, r, c)); };
+    ac.append(sp, hb, dl);
     row.append(sel, de, pl, en, ar, ac); box.appendChild(row);
   };
   // infinite scroll: only BANK_PAGE rows are built at first; the next chunk is added when the end of the list comes into view
@@ -1838,6 +1953,8 @@ function renderBank(){
   if (bankScope==='book') { const have = bankRecs ? bankRecs.size : 0; setBankStat(bankRows.filter(r=>r.type!=='h').length+' كلمة مختلفة في الكتاب كله (من '+have+' صفحة جاهزة من '+(pdf?pdf.numPages:'؟')+')'+(pdf && have<pdf.numPages ? ' — اضغط ⬇ كل الكتاب عشان تجهّز الباقي' : ''), 0); }
   else setBankStat(bankRows.filter(r=>r.type!=='h').length+' كلمة في صفحة '+bankPage+' فقط (الكتاب كله: اضغط "الكتاب كله" فوق)' + (miss||guess ? ' — فيه ترجمات/أنواع ناقصة، شغّل النت واضغط ↻' : ''), 0);
 }
+function setHl(row, r, c){ if (c) r.hl = c; else delete r.hl; row.className = row.className.replace(/\s*\bhl-\d\b/g,''); if (c) row.classList.add('hl-'+c); saveBankSoon(); }
+HL.bind(document.getElementById('bRows'), '.br:not(.hr)', (row,c) => setHl(row,row._r,c), row => row._r && row._r.hl);
 async function loadBank(n, force){
   if (!pdf) return;
   if (bankScope==='book') { if (bankOpen) loadBookScope(); return; }
@@ -2112,11 +2229,15 @@ renderLib();
   const go = n => { n=Math.max(1,Math.min(pages.length,Math.round(+n)||1)); const p=pages[n-1]; if(!p) return;
     if (n===1) scrollTo({top:0}); else scrollTo({top:p.el.offsetTop-70}); no.value=''; no.blur(); };
   $('#jTop').onclick = () => go(1);
+  $('#qSet').onclick = () => { const d=$('#setMenu'); d.open=!d.open; };
+  $('#qRead').onclick = () => $('#readBtn').click();
+  $('#qOut').onclick = () => $('#zOut').click(); $('#qIn').onclick = () => $('#zIn').click();
+  new MutationObserver(() => { $('#qRead').textContent = $('#readBtn').textContent.trim().startsWith('⏹') ? '⏹' : '▶'; }).observe($('#readBtn'), {childList:true, characterData:true, subtree:true});
   $('#jMid').onclick = () => go(Math.ceil(pages.length/2));
   $('#jEnd').onclick = () => { if (!pages.length) return; scrollTo({top:document.documentElement.scrollHeight}); no.blur(); };
   $('#jGo').onclick = () => go(no.value);
   no.addEventListener('keydown', e => { if (e.key==='Enter'){ e.preventDefault(); go(no.value); } });
-  setInterval(() => { const on = pages.length>0 && !$('#navGrp').hidden; j.hidden=!on; if (on){ no.max=pages.length; $('#jTot').textContent=currentPage+' / '+pages.length; } }, 400);
+  setInterval(() => { const on = pages.length>0 && !$('#navGrp').hidden; j.hidden=!on; $('#qbar').classList.toggle('on', on); if (on){ no.max=pages.length; $('#jTot').textContent=currentPage+' / '+pages.length; } }, 400);
 })();
 </script>
 </body>
