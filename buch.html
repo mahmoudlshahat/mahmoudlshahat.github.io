@@ -291,6 +291,8 @@ input[type=range]{width:90px;accent-color:var(--accent)}
 .it{position:absolute;transform-origin:0 0;pointer-events:none}
 .w{position:absolute;color:transparent;white-space:pre;pointer-events:auto;border-radius:3px;cursor:pointer;user-select:text;-webkit-user-select:text}
 .w:hover{background:rgba(36,87,197,.12)}
+.w.bh-1{background:rgba(255,235,59,.55)}.w.bh-2{background:rgba(102,220,90,.5)}.w.bh-3{background:rgba(64,170,255,.45)}.w.bh-4{background:rgba(255,105,150,.45)}.w.bh-5{background:rgba(255,150,40,.5)}.w.bh-6{background:rgba(170,110,255,.45)}
+.w[class*="bh-"]{mix-blend-mode:multiply;box-shadow:0 1px 0 rgba(0,0,0,.25)}
 .w.sel{background:var(--hl-word);box-shadow:0 0 0 1px rgba(255,170,0,.8)}
 .w.sel.s{background:var(--hl-sent);box-shadow:0 0 0 1px var(--hl-edge)}
 .w::selection{background:rgba(36,87,197,.35);color:transparent}
@@ -489,6 +491,7 @@ input[type=range]{width:90px;accent-color:var(--accent)}
     <div class="acts">
       <button class="ib" id="pSpeak" type="button" aria-label="نطق"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
       <button class="ib" id="pRead" type="button" aria-label="كمّل قراءة من هنا">▶ كمّل</button>
+      <button class="ib" id="pHl" type="button" aria-label="هايلايت">🖍 لوّن</button>
       <button class="ib" id="pBank" type="button" aria-label="أضف للبنك">＋ للبنك</button>
       <button class="ib" id="pSlow" type="button" aria-label="نطق بطيء">بطيء</button>
       <button class="ib" id="pCopy" type="button" aria-label="نسخ"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>
@@ -928,6 +931,29 @@ function applyLang(){
 document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { const k=b.dataset.lang; S.lang[k]=!S.lang[k]; if (!S.lang.de && !S.lang.en && !S.lang.ar) { S.lang[k]=true; toast('لازم لغة واحدة على الأقل'); } saveS(); applyLang(); if (!pop.hidden && popText) showUnit(popPg, popEls, popText, $('#popKind').textContent, true); });
 applyLang();
 
+/* ---------------- free highlighter (any word / sentence / selection, saved per book) ---------------- */
+let HLS = {}, hlLoadedFor = null, hlSaveT = null;
+async function loadHl(){
+  const id = curId; hlLoadedFor = null; HLS = {}; if (!id) return;
+  try { const r = await dbDo('notes','readonly', st=>st.get(id+'#hl')); if (id===curId) HLS = (r && r.pages) || {}; } catch(e){}
+  hlLoadedFor = id; pages.forEach(p => { if (p.rendered) applyPageHl(p); });
+}
+function saveHl(){ clearTimeout(hlSaveT); const id=curId, data=HLS; hlSaveT=setTimeout(()=>{ if (id) dbDo('notes','readwrite', st=>st.put({ id:id+'#hl', pages:data })).catch(()=>{}); }, 400); }
+function applyPageHl(p){
+  const m = HLS[p.num]; (p.words||[]).forEach(w => { if (!w.el) return; w.el.className = w.el.className.replace(/\s*\bbh-\d\b/g,''); const c = m && m[w.i0]; if (c) w.el.classList.add('bh-'+c); });
+}
+function setHlWords(p, els, c){
+  if (!p || !els.length) return; const m = HLS[p.num] || (HLS[p.num] = {});
+  els.forEach(el => { const w = p.words[+el.dataset.i]; if (!w) return; if (c) m[w.i0] = c; else delete m[w.i0]; });
+  if (!Object.keys(m).length) delete HLS[p.num];
+  applyPageHl(p); saveHl();
+}
+$('#pHl').onclick = () => {
+  if (!popEls.length) return; const p = popPg, els = popEls.slice(), r = $('#pHl').getBoundingClientRect();
+  const w0 = p.words[+els[0].dataset.i], cur = w0 && HLS[p.num] && HLS[p.num][w0.i0];
+  HL.pick(r.left + r.width/2, r.top, cur, c => { setHlWords(p, els, c); closePop(); toast(c ? 'اتلوّن ✓' : 'اتشال اللون'); });
+};
+
 /* ---------------- popover ---------------- */
 let popPg = null, popCtl = null, popEls = [], popText = '';
 function closePop(){
@@ -1116,7 +1142,7 @@ async function openBuffer(buf, name, id, startPage, fileName){
     if (pdf) { try{ pdf.destroy(); }catch(e){} }
     const CDN = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@'+(pdfjsLib.version||'4.10.38')+'/';
     pdf = await pdfjsLib.getDocument({ data: buf, disableFontFace: true, useSystemFonts: true, cMapUrl: CDN+'cmaps/', cMapPacked: true, standardFontDataUrl: CDN+'standard_fonts/', wasmUrl: CDN+'wasm/' }).promise;
-    curId = id; loading(true, 'برسم الصفحات…', 85);
+    curId = id; loadHl(); loading(true, 'برسم الصفحات…', 85);
     $('#empty').hidden = true;
     pages.forEach(p => { if (p.rendered || p.rendering) unrender(p); }); queue.clear();
     pagesEl.innerHTML = ''; pages = []; renderedOrder = [];
@@ -1270,7 +1296,7 @@ async function drawPage(p, free){
     if (hasText) buildTextLayer(p, vp, layer);
     else { free(); await buildOcrLayer(p, vp, layer); }              // reading a picture page must not block drawing the others
     if (p._gen!==gen) return;
-    p.rendered = true;
+    p.rendered = true; if (typeof applyPageHl==='function') applyPageHl(p);
   } catch(e){
     if (p._gen===gen && !(e && e.name==='RenderingCancelledException')) { console.error('render', p.num, e); toast('مشكلة في عرض صفحة '+p.num+': '+(e&&e.message||e), 6000); }
   }
@@ -1288,7 +1314,7 @@ setInterval(() => {
 }, 4000);
 
 /* ---------------- text layer (one clickable box per word) ---------------- */
-function addWord(p, layer, rec){ rec.i = p.words.length; p.words.push(rec); return rec; }
+function addWord(p, layer, rec){ rec.i0 = p.words.length; rec.i = p.words.length; p.words.push(rec); return rec; }
 function buildTextLayer(p, vp, layer){
   p.words = [];
   const lines = [];

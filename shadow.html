@@ -584,7 +584,7 @@ kbd{font-family:var(--f-mono);font-size:.74rem;padding:1px 6px;border:1px solid 
 <div class="sheet" id="sentSheet" dir="rtl" hidden><div class="panel wide" role="dialog" aria-modal="true" aria-label="بنك الجمل">
   <div class="dhead"><h2>💬 بنك الجمل <small id="sCount"></small></h2><button class="xbtn" type="button" data-close aria-label="إغلاق">✕</button></div>
   <div class="pbody">
-    <div class="tools noprint"><button type="button" class="btn primary" id="sCur">＋ الجملة الحالية</button><button type="button" class="btn" id="sStar">⭐ استورد المميّزة</button><button type="button" class="btn" id="sAdd">＋ جملة يدوي</button><button type="button" class="btn" id="sTr">🔎 ترجمة الناقص تلقائي</button><button type="button" class="btn" id="sSel" aria-pressed="false">☑ تحديد ومسح</button><button type="button" class="btn" id="sCsv">⬇ CSV</button><button type="button" class="btn" id="sPrint">🖨 طباعة</button></div>
+    <div class="tools noprint"><button type="button" class="btn primary" id="sExtract">استخرج الجمل من الترجمة</button><label class="range">أقل عدد كلمات <select id="sMin" class="inp"><option value="1">كل الجمل</option><option value="3" selected>٣ كلمات فأكتر</option><option value="5">٥ كلمات فأكتر</option><option value="7">٧ كلمات فأكتر</option></select></label><button type="button" class="btn" id="sCur">＋ الجملة الحالية</button><button type="button" class="btn" id="sStar">⭐ استورد المميّزة</button><button type="button" class="btn" id="sAdd">＋ جملة يدوي</button><button type="button" class="btn" id="sTr">🔎 ترجمة الناقص تلقائي</button><button type="button" class="btn" id="sSel" aria-pressed="false">☑ تحديد ومسح</button><button type="button" class="btn" id="sCsv">⬇ CSV</button><button type="button" class="btn" id="sPrint">🖨 طباعة</button></div>
     <p class="note noprint">دوس 💬 جنب أي جملة في قايمة الجمل عشان تتحفظ هنا. للتصليح اضغط على الترجمة واكتب الصح وبعدين Enter.</p>
     <div class="bulk noprint" id="sBulk" hidden><b id="sSelN"></b><button type="button" class="btn" id="sSelAll">حدد كل اللي ظاهر</button><button type="button" class="btn primary" id="sSelDel">امسح المحدد</button><button type="button" class="btn" id="sSelEnd">خلاص</button></div>
     <div class="bulk noprint" id="sUndo" role="status" hidden><span id="sUndoT"></span><button type="button" class="btn primary" id="sUndoB">↩ تراجع</button></div>
@@ -1994,6 +1994,21 @@ function addSentence(i){
   S.sents.push(s); dirty(0); refreshSentBtn(i);
   toast('اتحفظت في بنك الجمل 💬 ('+S.sents.length+')', 2200); fillSents([s], true);
 }
+function extractSents(){
+  if (!S.items.length) return toast('حمّل ترجمة ألماني الأول.');
+  ensureProject();
+  const min=+$('sMin').value||1, have=new Set(S.sents.map(s=>skey(s.de||s.ar))), added=[];
+  S.items.forEach(it => {
+    const t=String(it.de||it.ar||'').replace(/\s+/g,' ').trim(); if (!t) return;
+    const k=skey(t); if (!k || have.has(k) || t.split(' ').length<min) return;
+    have.add(k); const s={ id:uid(), de:it.de||'', ar:it.ar||'', en:'', t:it.start, e:it.end, known:false, added:Date.now(), order:S.sents.length };
+    S.sents.push(s); added.push(s);
+  });
+  if (!added.length) return toast('مفيش جمل جديدة بالشروط دي.', 3500);
+  dirty(0); renderSents(); refreshAllSentBtns();
+  toast('اتضافت '+added.length+' جملة ✓'+(navigator.onLine?' — بترجم الناقص…':' — الترجمة التلقائية محتاجة نت'), 4000);
+  fillSents(added, true);
+}
 function importStarred(){
   if (!S.items.length) return toast('حمّل ترجمة الأول.');
   let n=0; const added=[];
@@ -2094,6 +2109,7 @@ $('sSearch').addEventListener('input', renderSents);
 $('bSents').onclick = () => { openSheet('sentSheet'); SB.sel=null; $('sUndo').hidden=true; renderSents(); };
 $('sAdd').onclick = () => editSent(null);
 $('sCur').onclick = () => { if (!S.items.length) return toast('حمّل ترجمة الأول.'); addSentence(S.cur); renderSents(); };
+$('sExtract').onclick = extractSents;
 $('sStar').onclick = importStarred;
 $('sTr').onclick = async () => { const b=$('sTr'); b.disabled=true; try{ await fillSents(S.sents); }finally{ b.disabled=false; } };
 $('sSel').onclick = () => { SB.sel = SB.sel ? null : new Set(); renderSents(); };

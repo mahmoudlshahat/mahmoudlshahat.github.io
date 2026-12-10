@@ -10,7 +10,7 @@
 :root{--bg:#101a33;--card:#1b2848;--ink:#f2f4fa;--muted:#a6b1cc;--line:#2d3c66}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif}
-body{display:flex;flex-direction:column;height:100vh;height:100dvh;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+html{overflow:hidden;overscroll-behavior:none}body{position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
 button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
 #home{flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:18px;padding:28px 16px}
 #home .in{margin-block:auto;display:flex;flex-direction:column;align-items:center;gap:18px;width:min(900px,100%)}
@@ -21,10 +21,10 @@ h1{margin:0;font-size:1.7rem}p{margin:0;color:var(--muted);text-align:center}
 .card{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);border-top:5px solid var(--c);text-align:center}
 .card:hover{border-color:var(--c)}.card .e{font-size:2.6rem;line-height:1}.card b{font-size:1.25rem}.card small{color:var(--muted);line-height:1.6}
 #state{font-size:.82rem}
-#bar{display:flex;gap:6px;padding:5px 8px;border-bottom:1px solid var(--line)}
+#bar{display:flex;flex:none;gap:6px;padding:5px 8px;border-bottom:1px solid var(--line);position:relative;z-index:100;background:var(--bg)}
 #bar button{flex:1;min-width:0;padding:6px 4px;border-radius:9px;border:1px solid var(--line);background:transparent;font-size:.78rem;white-space:nowrap;overflow:hidden}
 #bar button.on{background:#ffd54a;border-color:#ffd54a;color:#14120a;font-weight:700}
-#stage{flex:1;position:relative;min-height:0}
+#stage{flex:1;position:relative;min-height:0;overflow:hidden}
 #stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;visibility:hidden}
 #stage iframe.on{visibility:visible}
 </style></head><body>
@@ -39,7 +39,7 @@ h1{margin:0;font-size:1.7rem}p{margin:0;color:var(--muted);text-align:center}
   </div>
   <p id="state" role="status"></p>
   <p id="stor" role="status" style="font-size:.8rem;line-height:1.7"></p>
-  <p id="ver" style="font-size:.75rem">الإصدار 17</p>
+  <p id="ver" style="font-size:.75rem">الإصدار 18</p>
 </div></main>
 <nav id="bar" hidden><button type="button" data-app="">🏠 الرئيسية</button><button type="button" data-app="shadow">🎬 شادوينج</button><button type="button" data-app="buch">📖 الكتاب</button><button type="button" data-app="talk">💬 المحادثة</button><button type="button" data-app="eng">🗣️ English</button></nav>
 <div id="stage" hidden></div>
@@ -93,6 +93,9 @@ function go(name){
   history[cur ? 'replaceState' : 'pushState']({app:name}, '');
   show(name);
 }
+/* nothing in this page may ever scroll: an app inside calling scrollIntoView must not push the bar away */
+function pinTop(){ if (scrollX||scrollY) scrollTo(0,0); for (const e of [document.documentElement, document.body, $('stage')]) { if (e && (e.scrollTop||e.scrollLeft)) { e.scrollTop=0; e.scrollLeft=0; } } }
+addEventListener('scroll', pinTop, true); setInterval(pinTop, 400);
 addEventListener('popstate', e => show(e.state && e.state.app || ''));
 document.addEventListener('click', e => { const b=e.target.closest('[data-app]'); if (b) go(b.dataset.app); });
 if (history.state && history.state.app) show(history.state.app);
