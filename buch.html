@@ -90,16 +90,17 @@ window.HL=(function(){
    `#hlPop{position:fixed;z-index:99999;background:#fff;color:#111;border:1px solid #bbb;border-radius:14px;padding:9px 10px;box-shadow:0 8px 28px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center;direction:rtl;font:14px system-ui,sans-serif;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center}`+
    `#hlPop b{width:100%;text-align:center;font-size:12px;font-weight:600;color:#555}`+
    `#hlPop button{width:38px;height:38px;border-radius:50%;border:2px solid rgba(0,0,0,.25);cursor:pointer;padding:0;font-size:16px;line-height:1;color:#111}`+
-   `#hlPop button.cur{border:3px solid #000}#hlPop button.clr{background:#fff}`+
+   `#hlPop button.xtra{width:100%;height:auto;border-radius:12px;padding:9px 10px;background:#eef2ff;border:1px solid #6b7bd6;font-size:14px;font-weight:600}#hlPop button.xtra.on{background:#ffe3e3;border-color:#d66}#hlPop button.cur{border:3px solid #000}#hlPop button.clr{background:#fff}`+
    `@media print{.hl-1,.hl-2,.hl-3,.hl-4,.hl-5,.hl-6{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`;
   document.head.appendChild(st);
   let pop=null;
   function close(){ if(pop){ pop.remove(); pop=null; } }
-  function pick(x,y,cur,cb){
+  function pick(x,y,cur,cb,extra){
     close(); pop=document.createElement('div'); pop.id='hlPop'; pop.setAttribute('role','dialog');
     pop.innerHTML='<b>اختار لون للخانة</b>';
     COLORS.forEach(([k,c,n])=>{ const b=document.createElement('button'); b.type='button'; b.style.background=c; b.title=n; b.setAttribute('aria-label',n); if(String(cur)===k) b.className='cur'; b.onclick=()=>{ close(); cb(k); }; pop.appendChild(b); });
     const x0=document.createElement('button'); x0.type='button'; x0.className='clr'; x0.textContent='✕'; x0.title='شيل اللون'; x0.setAttribute('aria-label','شيل اللون'); x0.onclick=()=>{ close(); cb(''); }; pop.appendChild(x0);
+    if(extra){ const e=document.createElement('button'); e.type='button'; e.className='xtra'+(extra.on?' on':''); e.textContent=extra.label; e.onclick=()=>{ close(); extra.fn(); }; pop.appendChild(e); }
     document.body.appendChild(pop);
     const r=pop.getBoundingClientRect(), W=innerWidth, H=innerHeight;
     let left=Math.min(Math.max(8,x-r.width/2),W-r.width-8), top=y-r.height-14; if(top<8) top=Math.min(y+14,H-r.height-8);
@@ -108,10 +109,10 @@ window.HL=(function(){
   document.addEventListener('pointerdown',e=>{ if(pop&&!pop.contains(e.target)) close(); },true);
   document.addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
   /* bind(root, selector, (el,color)=>void, getCur(el)) */
-  function bind(root,sel,apply,getCur){
+  function bind(root,sel,apply,getCur,getExtra){
     if(!root) return; let tm=null,sx=0,sy=0,fired=0;
     const stop=()=>{ clearTimeout(tm); tm=null; };
-    const fire=(el,x,y)=>{ fired=Date.now(); try{ getSelection().removeAllRanges(); }catch(e){} if(navigator.vibrate) try{ navigator.vibrate(25); }catch(e){} pick(x,y,getCur?getCur(el):'',c=>apply(el,c)); };
+    const fire=(el,x,y)=>{ fired=Date.now(); try{ getSelection().removeAllRanges(); }catch(e){} if(navigator.vibrate) try{ navigator.vibrate(25); }catch(e){} pick(x,y,getCur?getCur(el):'',c=>apply(el,c),getExtra?getExtra(el):null); };
     root.addEventListener('pointerdown',e=>{
       if(e.button>0) return; const el=e.target.closest(sel); if(!el||!root.contains(el)) return;
       sx=e.clientX; sy=e.clientY; stop(); tm=setTimeout(()=>{ tm=null; fire(el,sx,sy); },480);
@@ -1905,10 +1906,10 @@ function setScope(sc){
 }
 addEventListener('pagehide', flushBank); document.addEventListener('visibilitychange', () => { if (document.hidden) flushBank(); });
 function renderChips(){
-  const box = $('#bChips'); const counts = { all:0, der:0, die:0, das:0, v:0, vs:0, vi:0, p:0, o:0 };
-  bankRows.forEach(r => { if (r.type==='h') return; counts.all++; counts[catOf(r)]++; if (catOf(r)==='v') { const k=VB.kind(r.de); if (k==='sep') counts.vs++; else if (k==='insep') counts.vi++; } });
+  const box = $('#bChips'); const counts = { all:0, dif:0, der:0, die:0, das:0, v:0, vs:0, vi:0, p:0, o:0 };
+  bankRows.forEach(r => { if (r.type==='h') return; counts.all++; counts[catOf(r)]++; if (r.diff) counts.dif++; if (catOf(r)==='v') { const k=VB.kind(r.de); if (k==='sep') counts.vs++; else if (k==='insep') counts.vi++; } });
   box.innerHTML = '';
-  [['all','الكل'],['der','der'],['die','die'],['das','das'],['v','أفعال'],['vs','↗ منفصلة'],['vi','🔗 متصلة'],['p','حروف'],['o','أخرى']].forEach(([k,label]) => {
+  [['all','الكل'],['der','der'],['die','die'],['das','das'],['dif','📌 الاختلافات'],['v','أفعال'],['vs','↗ منفصلة'],['vi','🔗 متصلة'],['p','حروف'],['o','أخرى']].forEach(([k,label]) => {
     const b = document.createElement('button'); b.type='button'; b.className='chip'+(['der','die','das'].includes(k)?' c-'+k:''); b.textContent = label+' ('+counts[k]+')'; b.setAttribute('aria-pressed', String(bankFilter===k));
     b.onclick = () => { bankFilter = k; resetBank(); }; box.appendChild(b);
   });
@@ -1921,7 +1922,7 @@ function renderBank(){
   let list = bankRows.slice();
   const plain = bankFilter==='all' && bankSort==='page' && !q;
   if (!plain) list = list.filter(r => r.type!=='h');
-  if (bankFilter==='vs') list = list.filter(r => catOf(r)==='v' && VB.kind(r.de)==='sep'); else if (bankFilter==='vi') list = list.filter(r => catOf(r)==='v' && VB.kind(r.de)==='insep'); else if (bankFilter!=='all') list = list.filter(r => catOf(r)===bankFilter);
+  if (bankFilter==='dif') list = list.filter(r => r.diff); else if (bankFilter==='vs') list = list.filter(r => catOf(r)==='v' && VB.kind(r.de)==='sep'); else if (bankFilter==='vi') list = list.filter(r => catOf(r)==='v' && VB.kind(r.de)==='insep'); else if (bankFilter!=='all') list = list.filter(r => catOf(r)===bankFilter);
   if (q) list = list.filter(r => lc(r.de).includes(q) || lc(r.en||'').includes(q) || (r.ar||'').includes(q));
   if (bankSort==='az') list.sort((a,b)=>lc(a.de).localeCompare(lc(b.de),'de'));
   else if (bankSort==='type') { list.sort((a,b)=> (CAT_ORDER[catOf(a)]-CAT_ORDER[catOf(b)]) || (catOf(a)==='v' ? vcmp(a,b) : 0) || lc(a.de).localeCompare(lc(b.de),'de'));
@@ -1980,7 +1981,7 @@ function renderBank(){
   else setBankStat(bankRows.filter(r=>r.type!=='h').length+' كلمة في صفحة '+bankPage+' فقط (الكتاب كله: اضغط "الكتاب كله" فوق)' + (miss||guess ? ' — فيه ترجمات/أنواع ناقصة، شغّل النت واضغط ↻' : ''), 0);
 }
 function setHl(row, r, c){ if (c) r.hl = c; else delete r.hl; row.className = row.className.replace(/\s*\bhl-\d\b/g,''); if (c) row.classList.add('hl-'+c); saveBankSoon(); }
-HL.bind(document.getElementById('bRows'), '.br:not(.hr)', (row,c) => setHl(row,row._r,c), row => row._r && row._r.hl);
+HL.bind(document.getElementById('bRows'), '.br:not(.hr)', (row,c) => setHl(row,row._r,c), row => row._r && row._r.hl, row => { const r=row._r; if(!r) return null; return { label: r.diff?'✕ شيل من بنك الاختلافات':'📌 ضيف لبنك الاختلافات', on:!!r.diff, fn:()=>{ if(r.diff) delete r.diff; else r.diff=true; saveBankSoon(); renderBank(); toast(r.diff?'📌 اتضافت لبنك الاختلافات':'اتشالت من بنك الاختلافات'); } }; });
 async function loadBank(n, force){
   if (!pdf) return;
   if (bankScope==='book') { if (bankOpen) loadBookScope(); return; }

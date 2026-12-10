@@ -90,16 +90,17 @@ window.HL=(function(){
    `#hlPop{position:fixed;z-index:99999;background:#fff;color:#111;border:1px solid #bbb;border-radius:14px;padding:9px 10px;box-shadow:0 8px 28px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center;direction:rtl;font:14px system-ui,sans-serif;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center}`+
    `#hlPop b{width:100%;text-align:center;font-size:12px;font-weight:600;color:#555}`+
    `#hlPop button{width:38px;height:38px;border-radius:50%;border:2px solid rgba(0,0,0,.25);cursor:pointer;padding:0;font-size:16px;line-height:1;color:#111}`+
-   `#hlPop button.cur{border:3px solid #000}#hlPop button.clr{background:#fff}`+
+   `#hlPop button.xtra{width:100%;height:auto;border-radius:12px;padding:9px 10px;background:#eef2ff;border:1px solid #6b7bd6;font-size:14px;font-weight:600}#hlPop button.xtra.on{background:#ffe3e3;border-color:#d66}#hlPop button.cur{border:3px solid #000}#hlPop button.clr{background:#fff}`+
    `@media print{.hl-1,.hl-2,.hl-3,.hl-4,.hl-5,.hl-6{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`;
   document.head.appendChild(st);
   let pop=null;
   function close(){ if(pop){ pop.remove(); pop=null; } }
-  function pick(x,y,cur,cb){
+  function pick(x,y,cur,cb,extra){
     close(); pop=document.createElement('div'); pop.id='hlPop'; pop.setAttribute('role','dialog');
     pop.innerHTML='<b>اختار لون للخانة</b>';
     COLORS.forEach(([k,c,n])=>{ const b=document.createElement('button'); b.type='button'; b.style.background=c; b.title=n; b.setAttribute('aria-label',n); if(String(cur)===k) b.className='cur'; b.onclick=()=>{ close(); cb(k); }; pop.appendChild(b); });
     const x0=document.createElement('button'); x0.type='button'; x0.className='clr'; x0.textContent='✕'; x0.title='شيل اللون'; x0.setAttribute('aria-label','شيل اللون'); x0.onclick=()=>{ close(); cb(''); }; pop.appendChild(x0);
+    if(extra){ const e=document.createElement('button'); e.type='button'; e.className='xtra'+(extra.on?' on':''); e.textContent=extra.label; e.onclick=()=>{ close(); extra.fn(); }; pop.appendChild(e); }
     document.body.appendChild(pop);
     const r=pop.getBoundingClientRect(), W=innerWidth, H=innerHeight;
     let left=Math.min(Math.max(8,x-r.width/2),W-r.width-8), top=y-r.height-14; if(top<8) top=Math.min(y+14,H-r.height-8);
@@ -108,10 +109,10 @@ window.HL=(function(){
   document.addEventListener('pointerdown',e=>{ if(pop&&!pop.contains(e.target)) close(); },true);
   document.addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
   /* bind(root, selector, (el,color)=>void, getCur(el)) */
-  function bind(root,sel,apply,getCur){
+  function bind(root,sel,apply,getCur,getExtra){
     if(!root) return; let tm=null,sx=0,sy=0,fired=0;
     const stop=()=>{ clearTimeout(tm); tm=null; };
-    const fire=(el,x,y)=>{ fired=Date.now(); try{ getSelection().removeAllRanges(); }catch(e){} if(navigator.vibrate) try{ navigator.vibrate(25); }catch(e){} pick(x,y,getCur?getCur(el):'',c=>apply(el,c)); };
+    const fire=(el,x,y)=>{ fired=Date.now(); try{ getSelection().removeAllRanges(); }catch(e){} if(navigator.vibrate) try{ navigator.vibrate(25); }catch(e){} pick(x,y,getCur?getCur(el):'',c=>apply(el,c),getExtra?getExtra(el):null); };
     root.addEventListener('pointerdown',e=>{
       if(e.button>0) return; const el=e.target.closest(sel); if(!el||!root.contains(el)) return;
       sx=e.clientX; sy=e.clientY; stop(); tm=setTimeout(()=>{ tm=null; fire(el,sx,sy); },480);
@@ -740,6 +741,7 @@ window.HL=(function(){
     <button class="mode-btn" id="modeBtnThree" onclick="setViewMode('three-col')">🎨 3 أعمدة</button>
     <button class="mode-btn mode-conv" id="modeBtnConv" onclick="setViewMode('conversation')">💬 محادثات</button>
     <button class="mode-btn mode-conv" id="convColsBtn" type="button" hidden>▤ الأعمدة: 1</button>
+    <button class="mode-btn" id="diffBtn" type="button" onclick="openDiff()">📌 بنك الاختلافات (0)</button>
     <button class="mode-btn" id="plBtn" type="button" onclick="togglePl()">🧩 ترتيب بنهاية الجمع: مطفي</button>
   </div>
 
@@ -890,6 +892,14 @@ window.HL=(function(){
   <div class="empty-state" id="emptyState">📥 الصق النص واضغط "معالجة النص"</div>
 </div>
 
+<div id="diffModal" hidden style="position:fixed;inset:0;z-index:900;background:#f1f5f9;overflow:auto;padding:10px;direction:rtl">
+  <div style="display:flex;align-items:center;gap:10px;position:sticky;top:0;background:#1e3c72;color:#fff;padding:10px 12px;border-radius:12px;margin-bottom:10px;z-index:2">
+    <b style="flex:1">📌 بنك الاختلافات <small id="diffCount"></small></b>
+    <button type="button" onclick="closeDiff()" style="border:0;background:#fff;color:#1e3c72;border-radius:10px;padding:6px 14px;font-weight:700;cursor:pointer">✕ إغلاق</button>
+  </div>
+  <p style="margin:0 0 8px;color:#475569;font-size:.9em">الكلمات اللي ضفتها بضغطة مطوّلة ← «📌 ضيف لبنك الاختلافات». ضغطة مطوّلة على كلمة هنا تشيلها أو تلوّنها.</p>
+  <div id="diffBody"></div>
+</div>
 <div class="project-modal" id="projectModal">
   <div class="project-modal-box">
     <h3>💾 حفظ كمشروع جديد</h3>
@@ -2005,7 +2015,7 @@ function updateRangeInfo() {
 });
 
 function renderTable() {
-  try { updatePlBtn(); } catch(e) {}
+  try { updatePlBtn(); } catch(e) {} try { updateDiffBtn(); } catch(e) {}
   const container = document.getElementById('resultsContainer');
   const empty = document.getElementById('emptyState');
 
@@ -2154,7 +2164,7 @@ function renderCell(w, idx) {
   const hc = w.hl ? ' hl-' + w.hl : '';
   return `<td class="col-num${hc}" data-hi="${idx}">${idx + 1}</td>` +
     `<td class="col-de speak-de${hc}" data-i="${idx}" data-hi="${idx}" role="button">` +
-      `<div style="direction: ltr; text-align: left;">${articleTag}<strong style="color:#1e3c72;">${w.german}</strong> 🔊</div>` +
+      `<div style="direction: ltr; text-align: left;">${articleTag}<strong style="color:#1e3c72;">${w.german}</strong>${w.diff ? ' 📌' : ''} 🔊</div>` +
       `<span class="pron">${w.pron}</span>` +
       `${pl}` +
       `${lv}` +
@@ -2165,9 +2175,9 @@ function renderCell(w, idx) {
     `</td>`;
 }
 
-function renderThreeCol() {
+function renderThreeCol(onlyDiff) {
   const groups = { der: [], die: [], das: [], verb: [], none: [] };
-  for (const w of currentWords) {
+  for (const w of (onlyDiff ? currentWords.filter(x => x.diff) : currentWords)) {
     if (w.article === 'der') groups.der.push(w);
     else if (w.article === 'die') groups.die.push(w);
     else if (w.article === 'das') groups.das.push(w);
@@ -2185,7 +2195,7 @@ function renderThreeCol() {
       const idx = currentWords.indexOf(w);
       const pluralLine = w.pluralFull ? `<span class="w-plural">جمع: ${w.pluralFull}</span>` : '';
       return `<div class="col-item${w.hl ? ' hl-' + w.hl : ''}" data-i="${idx}" data-hi="${idx}" title="اضغط للنطق">
-        <span class="w-de">${w.article ? w.article + ' ' : ''}${w.german}</span>
+        <span class="w-de">${w.article ? w.article + ' ' : ''}${w.german}${w.diff ? ' 📌' : ''}</span>
         ${pluralLine}
         <span class="w-tr">${w.english || ''}</span>
         <span class="w-ar">${w.arabic || ''}</span>
@@ -2793,11 +2803,27 @@ document.addEventListener('DOMContentLoaded', async () => {
 })();
 </script>
 <script>
-HL.bind(document.getElementById('resultsContainer'),'[data-hi]',(el,c)=>{
+function updateDiffBtn(){ const n=currentWords.filter(w=>w.diff).length; const b=document.getElementById('diffBtn'); if(b) b.textContent='📌 بنك الاختلافات ('+n+')'; const c=document.getElementById('diffCount'); if(c) c.textContent=n?'· '+n+' كلمة':''; }
+function renderDiff(){ const n=currentWords.filter(w=>w.diff).length; const b=document.getElementById('diffBody'); b.innerHTML = n ? renderThreeCol(true) : '<div style="text-align:center;color:#64748b;padding:30px">البنك فاضي. اضغط ضغطة مطوّلة على أي كلمة واختار «📌 ضيف لبنك الاختلافات».</div>'; updateDiffBtn(); }
+function openDiff(){ document.getElementById('diffModal').hidden=false; document.body.style.overflow='hidden'; renderDiff(); }
+function closeDiff(){ document.getElementById('diffModal').hidden=true; document.body.style.overflow=''; try{ renderTable(); }catch(e){} }
+document.getElementById('diffBody').addEventListener('click', e => { const el=e.target.closest('.col-item'); if(el && currentWords[+el.dataset.i]) speakGerman(currentWords[+el.dataset.i]); });
+const hlApply=(el,c)=>{
   const i=+el.dataset.hi, w=currentWords[i]; if(!w) return; if(c) w.hl=c; else delete w.hl;
-  document.querySelectorAll('#resultsContainer [data-hi="'+i+'"]').forEach(n=>{ n.className=n.className.replace(/\s*\bhl-\d\b/g,''); if(c) n.classList.add('hl-'+c); });
+  document.querySelectorAll('[data-hi="'+i+'"]').forEach(n=>{ n.className=n.className.replace(/\s*\bhl-\d\b/g,''); if(c) n.classList.add('hl-'+c); });
   autoSaveCurrentProject();
-},el=>(currentWords[+el.dataset.hi]||{}).hl);
+};
+const hlCur=el=>(currentWords[+el.dataset.hi]||{}).hl;
+const diffExtra=el=>{ const i=+el.dataset.hi, w=currentWords[i]; if(!w) return null;
+  return { label: w.diff ? '✕ شيل من بنك الاختلافات' : '📌 ضيف لبنك الاختلافات', on: !!w.diff, fn: () => {
+    if (w.diff) delete w.diff; else w.diff = true;
+    autoSaveCurrentProject(); updateDiffBtn();
+    if (!document.getElementById('diffModal').hidden) renderDiff(); else { try{ renderTable(); }catch(e){} }
+    try{ toast(w.diff ? '📌 اتضافت لبنك الاختلافات' : 'اتشالت من بنك الاختلافات'); }catch(e){}
+  } }; };
+HL.bind(document.getElementById('resultsContainer'),'[data-hi]',hlApply,hlCur,diffExtra);
+HL.bind(document.getElementById('diffBody'),'[data-hi]',hlApply,hlCur,diffExtra);
+updateDiffBtn();
 </script>
 <script>
 /* when the app has no Arabic/German/English voice (common in HTML-to-APK converters), read with Google online */
