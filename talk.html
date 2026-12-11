@@ -126,6 +126,33 @@ window.HL=(function(){
   }
   return {COLORS,bind,pick,close};
 })();
+</script><script>/* EG: Egyptian-colloquial Arabic. EG.word(de) -> built-in dictionary (exact), EG.fix(msa) -> approximate MSA->Egyptian rewrite */
+window.EG=(function(){
+  const D={
+'ja':'أيوه','nein':'لأ','nicht':'مش','kein':'مفيش','nichts':'ولا حاجة','alles':'كل حاجة','etwas':'حاجة','jemand':'حد','niemand':'ولا حد','vielleicht':'يمكن','bitte':'لو سمحت / من فضلك','danke':'شكراً','hallo':'أهلاً','tschüss':'سلام','entschuldigung':'معلش / آسف','ok':'ماشي',
+'was':'إيه','wie':'إزاي','wo':'فين','woher':'منين','wohin':'على فين','warum':'ليه','wann':'إمتى','wer':'مين','welche':'أنهي','welcher':'أنهي','wieviel':'كام','wie viel':'كام','wie viele':'كام','weil':'عشان','aber':'بس','oder':'أو','und':'و','auch':'كمان','nur':'بس','noch':'لسه','schon':'خلاص / بالفعل','sehr':'أوي','viel':'كتير','viele':'كتير','wenig':'شوية','ein bisschen':'شوية','zu':'أوي / لـ','jetzt':'دلوقتي','heute':'النهارده','morgen':'بكرة','gestern':'إمبارح','immer':'دايماً','nie':'عمره / أبداً','oft':'كتير','manchmal':'أحياناً','hier':'هنا','dort':'هناك','da':'هناك','dann':'بعدين','später':'بعدين','früh':'بدري','spät':'متأخر','schnell':'بسرعة','langsam':'ببطء','jetzt gleich':'حالاً',
+'ich':'أنا','du':'إنت','er':'هو','sie':'هي','es':'ده','wir':'إحنا','ihr':'إنتو','mein':'بتاعي','dein':'بتاعك','das':'ده','dies':'ده','dieser':'ده','diese':'دي',
+'haben':'عنده','sein':'يبقى / يكون','werden':'يبقى / يصير','können':'يقدر','müssen':'لازم','wollen':'عايز','sollen':'المفروض','dürfen':'مسموح','mögen':'يحب','gehen':'يروح / يمشي','kommen':'ييجي','fahren':'يسوق / يروح بالعربية','laufen':'يجري / يمشي','machen':'يعمل','tun':'يعمل','sehen':'يشوف','schauen':'يبص','gucken':'يبص','hören':'يسمع','sagen':'يقول','sprechen':'يتكلم','reden':'يتكلم','fragen':'يسأل','antworten':'يرد','geben':'يدّي','nehmen':'ياخد','bringen':'يجيب','holen':'يجيب','kaufen':'يشتري','verkaufen':'يبيع','essen':'ياكل','trinken':'يشرب','schlafen':'ينام','aufstehen':'يصحى / يقوم','sitzen':'يقعد','setzen':'يقعد','stehen':'يقف','liegen':'يتمدد / موجود','wohnen':'يسكن','arbeiten':'يشتغل','lernen':'يذاكر / يتعلم','spielen':'يلعب','lesen':'يقرأ','schreiben':'يكتب','denken':'يفكر','wissen':'يعرف','kennen':'يعرف','verstehen':'يفهم','glauben':'يصدّق / يعتقد','brauchen':'محتاج','suchen':'يدوّر','finden':'يلاقي','warten':'يستنى','bleiben':'يفضل / يقعد','helfen':'يساعد','lieben':'يحب','leben':'يعيش','sterben':'يموت','öffnen':'يفتح','schließen':'يقفل','anrufen':'يتصل','mitkommen':'يجي معاه','einladen':'يعزم','besuchen':'يزور','bezahlen':'يدفع','kosten':'يكلّف','heißen':'اسمه','lachen':'يضحك','weinen':'يعيّط','kochen':'يطبخ','putzen':'ينضّف','waschen':'يغسل','fragen':'يسأل','vergessen':'ينسى','erinnern':'يفتكر','treffen':'يقابل','zeigen':'يوري','legen':'يحط','stellen':'يحط','nutzen':'يستخدم','benutzen':'يستخدم','anfangen':'يبدأ','aufhören':'يبطّل / يوقف',
+'gut':'كويس','schlecht':'وحش','schön':'حلو','hässlich':'وحش','groß':'كبير','klein':'صغير','lang':'طويل','kurz':'قصير','neu':'جديد','alt':'قديم / كبير في السن','jung':'صغير في السن','teuer':'غالي','billig':'رخيص','günstig':'رخيص','leicht':'سهل / خفيف','schwer':'صعب / تقيل','einfach':'بسيط / سهل','schwierig':'صعب','richtig':'صح','falsch':'غلط','wichtig':'مهم','möglich':'ممكن','fertig':'خلصان','müde':'تعبان','krank':'عيّان','gesund':'سليم','hungrig':'جعان','satt':'شبعان','durstig':'عطشان','glücklich':'سعيد','traurig':'زعلان','froh':'مبسوط','böse':'زعلان / شرير','nett':'لطيف','freundlich':'ودود','lustig':'مضحك','heiß':'سخن','kalt':'برد / ساقع','warm':'دافي','voll':'مليان','leer':'فاضي','offen':'مفتوح','geschlossen':'مقفول','frei':'فاضي / حر','besetzt':'مشغول','reich':'غني','arm':'فقير','laut':'عالي / صوت عالي','leise':'هادي','dunkel':'ضلمة','hell':'منوّر','sauber':'نضيف','schmutzig':'وسخ','nah':'قريب','weit':'بعيد','spät':'متأخر','früh':'بدري','ganz':'كله / تماماً','genug':'كفاية','gern':'بحب','gerne':'بكل سرور',
+'haus':'بيت','wohnung':'شقة','zimmer':'أوضة','küche':'مطبخ','bad':'حمّام','badezimmer':'حمّام','tür':'باب','fenster':'شبّاك','tisch':'ترابيزة','stuhl':'كرسي','bett':'سرير','schrank':'دولاب','lampe':'لمبة','schlüssel':'مفتاح','garten':'جنينة','straße':'شارع','stadt':'مدينة','dorf':'قرية','land':'بلد','platz':'ميدان / مكان','geschäft':'محل','laden':'محل','supermarkt':'سوبر ماركت','markt':'سوق','kaufwagen':'عربية التسوق','einkaufswagen':'عربية التسوق','kaufhaus':'مول','restaurant':'مطعم','schule':'مدرسة','universität':'جامعة','büro':'مكتب','arbeit':'شغل','krankenhaus':'مستشفى','arzt':'دكتور','bahnhof':'محطة القطار','flughafen':'مطار','auto':'عربية','wagen':'عربية','bus':'أتوبيس','zug':'قطار','fahrrad':'عجلة','flugzeug':'طيارة','taxi':'تاكسي','ticket':'تذكرة','fahrkarte':'تذكرة',
+'mann':'راجل','frau':'ست / مرات','kind':'عيل','kinder':'عيال','junge':'ولد','mädchen':'بنت','baby':'بيبي','vater':'أب','mutter':'أم','eltern':'الأهل','bruder':'أخ','schwester':'أخت','sohn':'ابن','tochter':'بنت','großvater':'جد','großmutter':'جدة','onkel':'عم / خال','tante':'عمة / خالة','freund':'صاحب','freundin':'صاحبة','mensch':'إنسان','leute':'ناس','name':'اسم','familie':'عيلة','nachbar':'جار','chef':'مدير / رئيس','lehrer':'مدرّس','schüler':'تلميذ','student':'طالب',
+'essen':'أكل','brot':'عيش','wasser':'مية','milch':'لبن','kaffee':'قهوة','tee':'شاي','saft':'عصير','fleisch':'لحمة','hähnchen':'فراخ','fisch':'سمك','ei':'بيضة','eier':'بيض','käse':'جبنة','reis':'رز','kartoffel':'بطاطس','tomate':'طماطم','gurke':'خيار','apfel':'تفاح','banane':'موز','zucker':'سكر','salz':'ملح','suppe':'شوربة','kuchen':'كيك','frühstück':'فطار','mittagessen':'غدا','abendessen':'عشا','hunger':'جوع','durst':'عطش',
+'geld':'فلوس','euro':'يورو','preis':'سعر','rechnung':'الحساب','tasche':'شنطة','koffer':'شنطة سفر','handy':'موبايل','telefon':'تليفون','computer':'كمبيوتر','buch':'كتاب','heft':'كراس','stift':'قلم','papier':'ورق','brief':'جواب','zeitung':'جرنان','schuh':'جزمة','schuhe':'جزم','hose':'بنطلون','hemd':'قميص','jacke':'جاكيت','kleid':'فستان','brille':'نضارة','uhr':'ساعة','zeit':'وقت','tag':'يوم','woche':'أسبوع','monat':'شهر','jahr':'سنة','stunde':'ساعة','minute':'دقيقة','nacht':'ليل','morgen':'الصبح / بكرة','abend':'مساء','mittag':'الضهر','wetter':'الجو','regen':'مطر','sonne':'شمس','wind':'هوا','schnee':'تلج','hund':'كلب','katze':'قطة','vogel':'عصفور','pferd':'حصان','kopf':'راس','hand':'إيد','fuß':'رجل','auge':'عين','ohr':'ودن','mund':'بُق','nase':'مناخير','bauch':'بطن','rücken':'ضهر','herz':'قلب','problem':'مشكلة','frage':'سؤال','antwort':'إجابة','idee':'فكرة','sache':'حاجة','ding':'حاجة','leben':'حياة','welt':'دنيا','hilfe':'مساعدة','angst':'خوف','liebe':'حب','spaß':'متعة / هزار','glück':'حظ / سعادة','freiheit':'حرية'
+  };
+  const P=[ /* phrase rules (longer first) */
+['من أين','منين'],['إلى أين','على فين'],['ليس لدي','معنديش'],['ليس لديه','معندوش'],['ليس لديك','معندكش'],['لا يوجد','مفيش'],['لا أعرف','مش عارف'],['لا أستطيع','مش قادر'],['لا يمكن','مينفعش'],['لا أريد','مش عايز'],['لا أحب','مش بحب'],['هل يمكنني','ينفع أ'],['هل يمكن','ينفع'],['من فضلك','لو سمحت'],['كل يوم','كل يوم'],['في الحقيقة','بصراحة'],['بشكل جيد','كويس'],['بالطبع','طبعاً'],['ربما','يمكن'],['علي الرغم من','مع إن'],['على الرغم من','مع إن'],['بعد ذلك','بعد كده'],['مثل هذا','زي ده'],['بهذا','بده'],['في هذا','في ده'],['هذا الشخص','الشخص ده'],['عربة التسوق','عربية التسوق'],['سيارة','عربية'],['عربة','عربية'],['من فضلك','لو سمحت']];
+  const T={'ماذا':'إيه','كيف':'إزاي','لماذا':'ليه','أين':'فين','متى':'إمتى','كم':'كام','هل':'هل','من':'من','هذا':'ده','هذه':'دي','هؤلاء':'دول','ذلك':'ده','تلك':'دي','الذي':'اللي','التي':'اللي','الذين':'اللي','الآن':'دلوقتي','حاليا':'دلوقتي','حالياً':'دلوقتي','جدا':'أوي','جداً':'أوي','كثيرا':'كتير','كثيراً':'كتير','كثير':'كتير','قليلا':'شوية','قليلاً':'شوية','قليل':'شوية','فقط':'بس','أيضا':'كمان','أيضاً':'كمان','لكن':'بس','ولكن':'بس','لأن':'عشان','لان':'عشان','بسبب':'بسبب','غدا':'بكرة','غداً':'بكرة','أمس':'إمبارح','نعم':'أيوه','ليس':'مش','ليست':'مش','أنا':'أنا','أنت':'إنت','أنتِ':'إنتي','نحن':'إحنا','أنتم':'إنتو','أريد':'عايز','تريد':'عايز','يريد':'عايز','نريد':'عايزين','يريدون':'عايزين','أود':'عايز','أستطيع':'أقدر','يستطيع':'يقدر','تستطيع':'تقدر','نستطيع':'نقدر','يمكنني':'أقدر','يمكنك':'تقدر','يجب':'لازم','ينبغي':'لازم','أذهب':'أروح','يذهب':'يروح','تذهب':'تروح','نذهب':'نروح','يذهبون':'يروحوا','ذهب':'راح','ذهبت':'راحت','أرى':'أشوف','يرى':'يشوف','ترى':'تشوف','نرى':'نشوف','رأى':'شاف','أنظر':'أبص','ينظر':'يبص','تنظر':'تبص','انظر':'بص','يتحدث':'يتكلم','أتحدث':'أتكلم','تتحدث':'تتكلم','يجلس':'يقعد','أجلس':'أقعد','تجلس':'تقعد','اجلس':'اقعد','يفعل':'يعمل','أفعل':'أعمل','تفعل':'تعمل','شيء':'حاجة','أشياء':'حاجات','شيئا':'حاجة','رجل':'راجل','رجال':'رجالة','امرأة':'ست','نساء':'ستات','طفل':'عيل','أطفال':'عيال','ولد':'ولد','جيد':'كويس','جيدة':'كويسة','جيدا':'كويس','جميل':'حلو','جميلة':'حلوة','سيء':'وحش','سيئة':'وحشة','رائع':'جامد','رائعة':'جامدة','المال':'الفلوس','مال':'فلوس','نقود':'فلوس','ماء':'مية','الماء':'المية','خبز':'عيش','الخبز':'العيش','حقيبة':'شنطة','طاولة':'ترابيزة','نافذة':'شباك','حذاء':'جزمة','منزل':'بيت','المنزل':'البيت','حاسوب':'كمبيوتر','هاتف':'تليفون','تعب':'تعبان','متعب':'تعبان','مريض':'عيّان','جائع':'جعان','عطشان':'عطشان','سعيد':'مبسوط','حزين':'زعلان','غاضب':'زعلان','الأن':'دلوقتي','دائما':'دايماً','أبدا':'أبداً','معا':'مع بعض','معاً':'مع بعض','سريعا':'بسرعة','هناك':'هناك','هنا':'هنا','بعد':'بعد','قبل':'قبل','ثم':'وبعدين','بعدها':'بعدين','حتى':'لحد','يحتاج':'محتاج','أحتاج':'محتاج','تحتاج':'محتاج','أحب':'بحب','يحب':'بيحب','أعرف':'أعرف','يعرف':'يعرف','أعتقد':'أعتقد','أظن':'أظن','يخرج':'يخرج','أخرج':'أخرج','أيها':'يا','كل':'كل','بعض':'شوية','جميع':'كل','جميعا':'كلهم','ممتاز':'جامد','فارغ':'فاضي','ممتلئ':'مليان','صعب':'صعب','سهل':'سهل','مدهش':'جامد','أطلب':'أطلب','يطلب':'يطلب'};
+  function word(de){
+    let k=String(de||'').toLowerCase().trim().replace(/^(der|die|das|ein|eine|sich)\s+/,'').replace(/[.,!?;:"“”]+$/g,'').replace(/ß/g,'ß'); if(!k) return '';
+    return D[k]||'';
+  }
+  function fix(a){
+    let s=String(a||''); if(!s.trim()) return '';
+    P.forEach(([x,y])=>{ s=s.split(x).join(y); });
+    return s.split(/(\s+)/).map(t=>{ if(/^\s+$/.test(t)) return t; const m=t.match(/^([^؀-ۿa-zA-Z0-9]*)(.*?)([^؀-ۿa-zA-Z0-9]*)$/); const core=m[2]; let r=T[core]; if(!r && core.startsWith('ال') && T[core.slice(2)]) r='ال'+T[core.slice(2)]; return m[1]+(r||core)+m[3]; }).join('').replace(/(عايز|عايزين|لازم|أقدر|تقدر|يقدر|نقدر)\s+أن\s+/g,'$1 ').replace(/^لا$/,'لأ');
+  }
+  return {word,fix,D};
+})();
 </script><meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>German Vocabulary - 3 Display Modes + Speed Drill</title>
@@ -460,6 +487,8 @@ window.HL=(function(){
   .col-item .w-de { font-weight: bold; color: #1e3c72; font-size: 1.02em; }
   .pl-h { margin: 8px 0 3px; padding: 2px 6px; font-size: .78rem; font-weight: 800; text-align: center; border: 1px dashed #94a3b8; border-radius: 8px; color: #475569; background: rgba(148,163,184,.12); }
   .col-item .w-plural { display: block; font-size: 0.92em; color: #059669; margin-top: 2px; font-weight: 700; }
+  .col-item .w-eg { display: block; font-size: 1.05em; color: #7c2d12; direction: rtl; text-align: right; margin-top: 3px; font-weight: 700; }
+  .eg-line { display: block; color: #7c2d12; font-weight: 700; direction: rtl; text-align: right; margin-top: 4px; font-size: 1.1em; }
   .col-item .w-tr { display: block; font-size: 0.92em; color: #059669; margin-top: 2px; }
   .col-item .w-ar { display: block; font-size: 1.3em; color: #b45309; direction: rtl; text-align: right; margin-top: 3px; font-weight: 700; line-height: 1.4; }
   .col-item.drilling {
@@ -742,6 +771,7 @@ window.HL=(function(){
     <button class="mode-btn mode-conv" id="modeBtnConv" onclick="setViewMode('conversation')">💬 محادثات</button>
     <button class="mode-btn mode-conv" id="convColsBtn" type="button" hidden>▤ الأعمدة: 1</button>
     <button class="mode-btn" id="diffBtn" type="button" onclick="openDiff()">📌 بنك الاختلافات (0)</button>
+    <button class="mode-btn" id="egBtn" type="button" onclick="toggleEg()">🇪🇬 عامية مصرية: شغّال</button>
     <button class="mode-btn" id="plBtn" type="button" onclick="togglePl()">🧩 ترتيب بنهاية الجمع: مطفي</button>
   </div>
 
@@ -1056,6 +1086,15 @@ let currentWords = [];
 let currentConversations = [];
 let sortEnabled = false;
 let plGroupOn = false; try { plGroupOn = localStorage.getItem('talk.plg')==='1'; } catch(e) {}
+let egOn = (()=>{ try { return localStorage.getItem('talk.eg') !== '0'; } catch(e){ return true; } })();
+function egLine(w, cls){
+  if (!egOn || !window.EG) return '';
+  const base = String(w.arabic||'').trim(), direct = EG.word(w.german); let t='', ap=false;
+  if (direct && direct !== base) t = direct; else if (base) { const f = EG.fix(base); if (f && f !== base) { t = f; ap = true; } }
+  return t ? `<span class="${cls}">🇪🇬 ${t}${ap ? ' ≈' : ''}</span>` : '';
+}
+function toggleEg(){ egOn = !egOn; try { localStorage.setItem('talk.eg', egOn ? '1' : '0'); } catch(e){} updateEgBtn(); try { renderTable(); } catch(e){} }
+function updateEgBtn(){ const b=document.getElementById('egBtn'); if (b) b.textContent = '🇪🇬 عامية مصرية: ' + (egOn ? 'شغّال' : 'مطفي'); }
 function updatePlBtn(){ const b=document.getElementById('plBtn'); if(!b) return; b.textContent='🧩 ترتيب بنهاية الجمع: '+(plGroupOn?'شغّال':'مطفي'); b.classList.toggle('active', plGroupOn); b.hidden = (viewMode==='conversation'); }
 function togglePl(){ plGroupOn=!plGroupOn; try{ localStorage.setItem('talk.plg', plGroupOn?'1':'0'); }catch(e){} updatePlBtn(); renderTable(); toast(plGroupOn?'🧩 الكلمات مجمّعة حسب نهاية الجمع':'رجعت الترتيب العادي'); }
 const plSub = (a,b)=>String(a.german).localeCompare(String(b.german),'de');
@@ -2015,7 +2054,7 @@ function updateRangeInfo() {
 });
 
 function renderTable() {
-  try { updatePlBtn(); } catch(e) {} try { updateDiffBtn(); } catch(e) {}
+  try { updatePlBtn(); } catch(e) {} try { updateDiffBtn(); } catch(e) {} try { updateEgBtn(); } catch(e) {}
   const container = document.getElementById('resultsContainer');
   const empty = document.getElementById('emptyState');
 
@@ -2171,7 +2210,7 @@ function renderCell(w, idx) {
     `</td>` +
     `<td class="col-trans${hc}" data-hi="${idx}">` +
       `<span class="en-line">${w.english || '...'} ${enBtn}</span>` +
-      `<span class="ar-line">${w.arabic || '...'} ${arBtn}</span>` +
+      `<span class="ar-line">${w.arabic || '...'} ${arBtn}</span>` + egLine(w, 'eg-line') +
     `</td>`;
 }
 
@@ -2198,7 +2237,7 @@ function renderThreeCol(onlyDiff) {
         <span class="w-de">${w.article ? w.article + ' ' : ''}${w.german}${w.diff ? ' 📌' : ''}</span>
         ${pluralLine}
         <span class="w-tr">${w.english || ''}</span>
-        <span class="w-ar">${w.arabic || ''}</span>
+        <span class="w-ar">${w.arabic || ''}</span>${egLine(w, 'w-eg')}
       </div>`;
     };
     html += isArt ? plBlocks(arr, a => a.map(colItem).join('')) : arr.map(colItem).join('');
