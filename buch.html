@@ -423,6 +423,7 @@ input[type=range]{width:90px;accent-color:var(--accent)}
     <details id="setMenu"><summary class="btn">⚙ إعدادات</summary>
       <div class="setpop">
         <button class="btn" id="trBtn" type="button" aria-pressed="true">ترجمة أثناء القراءة</button>
+        <button class="btn" id="gapBtn" type="button" aria-pressed="true">قراءة الكلمات الناقصة تلقائياً (OCR)</button>
         <label class="small">اللغات اللي تظهر في الترجمة</label>
         <div class="seg" role="group" aria-label="لغات الترجمة"><button type="button" data-lang="de" aria-pressed="true">ألماني</button><button type="button" data-lang="en" aria-pressed="true">إنجليزي</button><button type="button" data-lang="ar" aria-pressed="true">عربي</button><button type="button" data-lang="eg" aria-pressed="true">مصري</button></div>
         <button class="btn" id="colBtn" type="button" aria-pressed="true" title="لو الصفحة فيها عمودين: يقرأ العمود الأول كله وبعده التاني (بدل ما يخلط السطرين مع بعض)">فصل الأعمدة: شغّال</button>
@@ -564,7 +565,7 @@ const $ = s => document.querySelector(s);
 const pagesEl = $('#pages'), pop = $('#pop');
 
 /* ---------------- settings ---------------- */
-const S = { cols:true, readTr:true, mode:'word', auto:true, rate:0.9, voice:'', theme:'', fit:true, zoom:1, lang:{de:true,en:true,ar:true,eg:true} };
+const S = { cols:true, readTr:true, mode:'word', auto:true, rate:0.9, voice:'', theme:'', fit:true, zoom:1, lang:{de:true,en:true,ar:true,eg:true}, gap:true };
 try { Object.assign(S, JSON.parse(localStorage.getItem('dbook.settings')||'{}')); } catch(e){}
 const saveS = () => { try{ localStorage.setItem('dbook.settings', JSON.stringify(S)); }catch(e){} };
 if (S.mode==='line') S.mode='word';
@@ -1324,7 +1325,7 @@ async function drawPage(p, free){
     const hasText = p.content.items.reduce((n,it)=>n+((it.str||'').replace(/\s+/g,'').length),0) >= 40;   // a page number or watermark alone does not make a page 'text'
     const layer = document.createElement('div'); layer.className='tl';
     p.el.appendChild(layer);
-    if (hasText) buildTextLayer(p, vp, layer);
+    if (hasText) { buildTextLayer(p, vp, layer); gapScan(p, vp, layer); }
     else { free(); await buildOcrLayer(p, vp, layer); }              // reading a picture page must not block drawing the others
     if (p._gen!==gen) return;
     p.rendered = true; if (typeof applyPageHl==='function') applyPageHl(p);
@@ -1383,6 +1384,71 @@ function buildTextLayer(p, vp, layer){
   layer.appendChild(frag);
   orderWords(p, vp.width);
   indexSentences(p);
+}
+
+/* ---------------- words the PDF has no text for (pictures inside a text page) ---------------- */
+function gapWords(p, vp){
+  if (p.gapWords) return Promise.resolve(p.gapWords);
+  if (p._gapP) return p._gapP;
+  const id = curId, W = vp.width, H = vp.height;
+  const boxes = p.words.map(w => ({ x0:w.x/W-0.004, y0:(w.y-w.fh*0.95)/H, x1:(w.x+w.w)/W+0.004, y1:(w.y+w.fh*0.3)/H }));
+  p._gapP = (async () => {
+    if (id) { try { const r = await dbDo('ocr','readonly', st=>st.get(id+'#g'+p.num)); if (r && Array.isArray(r.words)) return (p.gapWords = r.words); } catch(e){} }
+    const cv = p.el.querySelector('canvas'); if (!cv) return null;
+    // 1) is there still ink where the text layer has no words?
+    const sw = 480, sh = Math.max(1, Math.round(sw * cv.height / cv.width));
+    const sm = document.createElement('canvas'); sm.width = sw; sm.height = sh; const sx = sm.getContext('2d', { willReadFrequently:true });
+    sx.fillStyle = '#fff'; sx.fillRect(0,0,sw,sh); sx.drawImage(cv, 0, 0, sw, sh);
+    sx.fillStyle = '#fff'; boxes.forEach(b => sx.fillRect(b.x0*sw, b.y0*sh, (b.x1-b.x0)*sw, (b.y1-b.y0)*sh));
+    const d = sx.getImageData(0,0,sw,sh).data, CS = 12, gx = Math.ceil(sw/CS), gy = Math.ceil(sh/CS), cells = new Uint16Array(gx*gy);
+    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) { const k = (y*sw+x)*4; if ((d[k]+d[k+1]+d[k+2]) < 420) cells[((y/CS)|0)*gx + ((x/CS)|0)]++; }
+    let dense = 0; for (let k = 0; k < cells.length; k++) if (cells[k] >= CS*CS*0.12) dense++;   // thin lines/borders stay below this, letters do not
+    sm.width = 0; sm.height = 0;
+    if (dense < 14) { const none = []; if (id) dbDo('ocr','readwrite', st=>st.put({ id:id+'#g'+p.num, words:none })).catch(()=>{}); return (p.gapWords = none); }
+    if (!navigator.onLine) return null;
+    // 2) read only the uncovered part
+    let wr = null;
+    try {
+      if (!p.proxy) p.proxy = await pdf.getPage(p.num);
+      wr = await acquireOcr(false);
+      if (!near(p, 1.5)) return null;
+      const sc = LOW ? 1400 / p.w : Math.max(1.5, 1500 / p.w);
+      const v2 = p.proxy.getViewport({scale: sc});
+      const c = document.createElement('canvas'); c.width = Math.floor(v2.width); c.height = Math.floor(v2.height);
+      const cx = c.getContext('2d');
+      await p.proxy.render({ canvasContext: cx, canvas: c, viewport: v2 }).promise;
+      cx.fillStyle = '#fff'; boxes.forEach(b => cx.fillRect(b.x0*c.width, b.y0*c.height, (b.x1-b.x0)*c.width, (b.y1-b.y0)*c.height));
+      wr.page = p;
+      const { data } = await wr.w.recognize(c);
+      const cw = c.width, ch = c.height, out = [];
+      (data.lines||[]).forEach((ln,li) => (ln.words||[]).forEach(wd => {
+        const t = (wd.text||'').trim(); if (!t || !/[\p{L}\p{N}]/u.test(t) || (wd.confidence!=null && wd.confidence < 55)) return;
+        const b = wd.bbox; if ((b.y1-b.y0) < 6) return; out.push({ t, line:1000+li, x0:b.x0/cw, y0:b.y0/ch, x1:b.x1/cw, y1:b.y1/ch });
+      }));
+      c.width = 0; c.height = 0;
+      if (id) { try { await dbDo('ocr','readwrite', st=>st.put({ id:id+'#g'+p.num, words:out })); } catch(e){} }
+      return (p.gapWords = out);
+    } catch(e){ console.error('gap', e); return null; }
+    finally { if (wr) releaseOcr(wr); }
+  })().finally(() => { p._gapP = null; });
+  return p._gapP;
+}
+async function gapScan(p, vp, layer){
+  if (!S.gap || !curId) return;
+  try {
+    await sleep(900); if (!layer.isConnected) return;
+    const out = await gapWords(p, vp);
+    if (!out || !out.length || !layer.isConnected || p.words.some(w => w.gap)) return;
+    const W = vp.width, H = vp.height;
+    for (const o of out) {
+      const span = document.createElement('span'); span.className='w'; span.textContent=o.t; span.style.position='absolute';
+      span.style.left=(o.x0*W)+'px'; span.style.top=(o.y0*H)+'px'; span.style.width=((o.x1-o.x0)*W)+'px'; span.style.height=((o.y1-o.y0)*H)+'px'; span.style.fontSize=((o.y1-o.y0)*H)+'px';
+      layer.appendChild(span);
+      const rec = addWord(p, layer, { t:o.t, el:span, line:o.line, x:o.x0*W, y:o.y1*H, fh:(o.y1-o.y0)*H, w:(o.x1-o.x0)*W, gap:true });
+      span.dataset.i = rec.i;
+    }
+    orderWords(p, W); indexSentences(p); applyPageHl(p);
+  } catch(e){ console.error(e); }
 }
 
 /* ---------------- OCR fallback for scanned books ---------------- */
@@ -2286,6 +2352,7 @@ renderLib();
   const go = n => { n=Math.max(1,Math.min(pages.length,Math.round(+n)||1)); const p=pages[n-1]; if(!p) return;
     if (n===1) scrollTo({top:0}); else scrollTo({top:p.el.offsetTop-70}); no.value=''; no.blur(); };
   $('#jTop').onclick = () => go(1);
+  $('#gapBtn').setAttribute('aria-pressed', String(!!S.gap)); $('#gapBtn').onclick = () => { S.gap=!S.gap; saveS(); $('#gapBtn').setAttribute('aria-pressed', String(S.gap)); toast(S.gap?'هيقرأ الكلمات الناقصة (محتاج نت مرة)':'اتقفلت قراءة الكلمات الناقصة'); };
   $('#qSet').onclick = () => { const d=$('#setMenu'); d.open=!d.open; };
   $('#qRead').onclick = () => $('#readBtn').click();
   $('#qOut').onclick = () => $('#zOut').click(); $('#qIn').onclick = () => $('#zIn').click();
