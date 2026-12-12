@@ -423,6 +423,7 @@ input[type=range]{width:90px;accent-color:var(--accent)}
     <details id="setMenu"><summary class="btn">⚙ إعدادات</summary>
       <div class="setpop">
         <button class="btn" id="trBtn" type="button" aria-pressed="true">ترجمة أثناء القراءة</button>
+        <button class="btn" id="ocrQBtn" type="button">دقة قراءة الصور: …</button>
         <button class="btn" id="gapBtn" type="button" aria-pressed="true">قراءة الكلمات الناقصة تلقائياً (OCR)</button>
         <label class="small">اللغات اللي تظهر في الترجمة</label>
         <div class="seg" role="group" aria-label="لغات الترجمة"><button type="button" data-lang="de" aria-pressed="true">ألماني</button><button type="button" data-lang="en" aria-pressed="true">إنجليزي</button><button type="button" data-lang="ar" aria-pressed="true">عربي</button><button type="button" data-lang="eg" aria-pressed="true">مصري</button></div>
@@ -565,7 +566,7 @@ const $ = s => document.querySelector(s);
 const pagesEl = $('#pages'), pop = $('#pop');
 
 /* ---------------- settings ---------------- */
-const S = { cols:true, readTr:true, mode:'word', auto:true, rate:0.9, voice:'', theme:'', fit:true, zoom:1, lang:{de:true,en:true,ar:true,eg:true}, gap:true };
+const S = { cols:true, readTr:true, mode:'word', auto:true, rate:0.9, voice:'', theme:'', fit:true, zoom:1, lang:{de:true,en:true,ar:true,eg:true}, gap:true, ocrQ:'' };
 try { Object.assign(S, JSON.parse(localStorage.getItem('dbook.settings')||'{}')); } catch(e){}
 const saveS = () => { try{ localStorage.setItem('dbook.settings', JSON.stringify(S)); }catch(e){} };
 if (S.mode==='line') S.mode='word';
@@ -1419,12 +1420,7 @@ function gapWords(p, vp){
       await p.proxy.render({ canvasContext: cx, canvas: c, viewport: v2 }).promise;
       cx.fillStyle = '#fff'; boxes.forEach(b => cx.fillRect(b.x0*c.width, b.y0*c.height, (b.x1-b.x0)*c.width, (b.y1-b.y0)*c.height));
       wr.page = p;
-      const { data } = await wr.w.recognize(c);
-      const cw = c.width, ch = c.height, out = [];
-      (data.lines||[]).forEach((ln,li) => (ln.words||[]).forEach(wd => {
-        const t = (wd.text||'').trim(); if (!t || !/[\p{L}\p{N}]/u.test(t) || (wd.confidence!=null && wd.confidence < 55)) return;
-        const b = wd.bbox; if ((b.y1-b.y0) < 6) return; out.push({ t, line:1000+li, x0:b.x0/cw, y0:b.y0/ch, x1:b.x1/cw, y1:b.y1/ch });
-      }));
+      const out = (await ocrReadCanvas(wr, c, 'gap')).filter(o => o.t.length > 1).map(o => ({ ...o, line:1000+o.line }));
       c.width = 0; c.height = 0;
       if (id) { try { await dbDo('ocr','readwrite', st=>st.put({ id:id+'#g'+p.num, words:out })); } catch(e){} }
       return (p.gapWords = out);
@@ -1486,8 +1482,62 @@ async function acquireOcr(interactive){
   const wr = await new Promise(r => interactive ? ocrWait.unshift(r) : ocrWait.push(r)); if (!wr) throw new Error('ocr');
   return wr;
 }
+/* ---- multi-pass reading: slides / screenshots with coloured text, boxes and small print need more than one look ---- */
+function grayPass(src, kind){
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  const x = c.getContext('2d', { willReadFrequently:true }); x.drawImage(src, 0, 0);
+  const im = x.getImageData(0, 0, c.width, c.height), d = im.data, n = c.width*c.height, g = new Uint8Array(n), h = new Uint32Array(256);
+  for (let i = 0, k = 0; i < n; i++, k += 4) { const r = d[k], gg = d[k+1], b = d[k+2]; const v = kind==='min' ? Math.min(r,gg,b) : ((r*299 + gg*587 + b*114)/1000)|0; g[i] = v; h[v]++; }
+  let lo = 0, hi = 255, acc = 0; const cut = n*0.02;
+  while (lo < 255 && (acc += h[lo]) < cut) lo++; acc = 0; while (hi > 0 && (acc += h[hi]) < cut) hi--;
+  const rng = Math.max(1, hi - lo);
+  for (let i = 0, k = 0; i < n; i++, k += 4) { const v = Math.max(0, Math.min(255, ((g[i]-lo)*255/rng)|0)); d[k] = d[k+1] = d[k+2] = v; d[k+3] = 255; }
+  x.putImageData(im, 0, 0); return c;
+}
+async function ocrPass(wr, cv, psm, ox, oy, W, H, out){
+  if (wr.w.setParameters) await wr.w.setParameters({ tessedit_pageseg_mode: String(psm) });
+  const { data } = await wr.w.recognize(cv);
+  let ws = (data.lines || []).flatMap(l => l.words || []); if (!ws.length && data.words) ws = data.words;
+  ws.forEach(wd => { const b = wd.bbox; if (!b) return; out.push({ t:(wd.text||'').trim(), c:wd.confidence||0, x0:(b.x0+ox)/W, y0:(b.y0+oy)/H, x1:(b.x1+ox)/W, y1:(b.y1+oy)/H }); });
+}
+function mergeOcr(raw, H){
+  const parts = [];
+  raw.forEach(o => {                                                 // split glued tokens ("Interrogativartikel:Welch"), drop box borders stuck to words
+    const L = o.t.length || 1, re = /[^:;|\/_\s]+/g; let m;
+    while ((m = re.exec(o.t))) {
+      const t = m[0].replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}\-]+$/gu, ''); if (!t || !/[\p{L}\p{N}]/u.test(t)) continue;
+      const a = m.index / L, b = (m.index + m[0].length) / L;
+      parts.push({ t, c:o.c, x0:o.x0 + (o.x1-o.x0)*a, x1:o.x0 + (o.x1-o.x0)*b, y0:o.y0, y1:o.y1 });
+    }
+  });
+  const ok = parts.filter(w => w.c >= 40 && (w.y1 - w.y0)*H >= 6 && (w.t.length > 2 || (w.t.length === 2 && w.c >= 50) || (w.t.length === 1 && w.c >= 70)));
+  const area = w => Math.max(1e-9, (w.x1-w.x0)*(w.y1-w.y0)), out = [];
+  for (const w of ok) {
+    let hit = -1;
+    for (let i = 0; i < out.length; i++) { const o = out[i]; const iw = Math.min(w.x1,o.x1) - Math.max(w.x0,o.x0), ih = Math.min(w.y1,o.y1) - Math.max(w.y0,o.y0); if (iw > 0 && ih > 0 && iw*ih / Math.min(area(w), area(o)) > 0.5) { hit = i; break; } }
+    if (hit < 0) out.push(w); else if (w.c > out[hit].c + 8) out[hit] = w;
+  }
+  return out.map(w => ({ t:w.t, line:Math.round(w.y0*H/20), x0:w.x0, y0:w.y0, x1:w.x1, y1:w.y1 }));
+}
+async function ocrReadCanvas(wr, src, mode){
+  const W = src.width, H = src.height, raw = [], G = grayPass(src, 'gray');
+  try {
+    await ocrPass(wr, G, 3, 0, 0, W, H, raw);
+    if (mode !== 'gap') { const M = grayPass(src, 'min'); try { await ocrPass(wr, M, 3, 0, 0, W, H, raw); } finally { M.width = 0; } }
+    if (mode !== 'low') await ocrPass(wr, G, 11, 0, 0, W, H, raw);              // sparse text: scattered labels
+    if (mode === 'full') {                                                      // 2x2 overlapping tiles: small boxes and coloured labels
+      const ov = 0.06;
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+        const x0 = Math.max(0, Math.round((i*0.5 - ov)*W)), y0 = Math.max(0, Math.round((j*0.5 - ov)*H)), x1 = Math.min(W, Math.round(((i+1)*0.5 + ov)*W)), y1 = Math.min(H, Math.round(((j+1)*0.5 + ov)*H));
+        const t = document.createElement('canvas'); t.width = x1-x0; t.height = y1-y0; t.getContext('2d').drawImage(G, x0, y0, t.width, t.height, 0, 0, t.width, t.height);
+        try { await ocrPass(wr, t, 6, x0, y0, W, H, raw); } finally { t.width = 0; }
+      }
+    }
+  } finally { G.width = 0; try { await wr.w.setParameters({ tessedit_pageseg_mode: '3' }); } catch(e){} }
+  return mergeOcr(raw, H);
+}
 function releaseOcr(wr){ wr.page = null; const nx = ocrWait.shift(); if (nx) nx(wr); else ocrIdle.push(wr); }
-async function ocrLoad(id, n){ try{ const r = await dbDo('ocr','readonly', st=>st.get(id+'#'+n)); return r && r.words && r.words.length ? r.words : null; }catch(e){ return null; } }
+async function ocrLoad(id, n){ try{ const r = await dbDo('ocr','readonly', st=>st.get(id+'#'+n)); return r && r.words && r.words.length && (r.v===2 || !navigator.onLine) ? r.words : null; }catch(e){ return null; } }
 function getOcrWords(p, interactive){
   if (p.ocr) return Promise.resolve(p.ocr);
   if (!interactive) p._bulk = true;
@@ -1502,21 +1552,15 @@ function getOcrWords(p, interactive){
       if (!p.proxy) p.proxy = await pdf.getPage(p.num);
       wr = await acquireOcr(interactive);
       if (!p._bulk && !p._force && !near(p, 1.5)) return null;                     // the reader moved on
-      const sc = LOW ? 1400 / p.w : Math.max(1.5, 1500 / p.w);
+      const q = S.ocrQ || (LOW ? 'good' : 'best'), sc = ({ fast:1600, good:2000, best:2400 }[q] || 2000) / p.w;
       const v2 = p.proxy.getViewport({scale: sc});
       const c = document.createElement('canvas'); c.width = Math.floor(v2.width); c.height = Math.floor(v2.height);
       await p.proxy.render({ canvasContext: c.getContext('2d'), canvas: c, viewport: v2 }).promise;
       wr.page = p; ocrProg.set(p.num, 0);
-      const { data } = await wr.w.recognize(c);
-      const cw = c.width, ch = c.height;
-      const out = [];
-      const lines = data.lines && data.lines.length ? data.lines : null;
-      const push = (wd, li) => { const t=(wd.text||'').trim(); if(!t || (wd.confidence!=null && wd.confidence<35)) return; const b=wd.bbox; out.push({ t, line:li, x0:b.x0/cw, y0:b.y0/ch, x1:b.x1/cw, y1:b.y1/ch }); };
-      if (lines) lines.forEach((ln,li)=>(ln.words||[]).forEach(wd=>push(wd,li)));
-      else (data.words||[]).forEach(wd=>push(wd, Math.round(wd.bbox.y0/20)));
+      const out = await ocrReadCanvas(wr, c, ({ fast:'low', good:'mid', best:'full' })[q] || 'mid');
       c.width = 0; c.height = 0; if (!p.rendered && !p.rendering) freePage(p);
       p.ocr = out;
-      if (id) { try{ await dbDo('ocr','readwrite', st=>st.put({id:id+'#'+p.num, words:out})); }catch(e){} }
+      if (id) { try{ await dbDo('ocr','readwrite', st=>st.put({id:id+'#'+p.num, words:out, v:2})); }catch(e){} }
       return out;
     } catch(e){ console.error(e); return null; }
     finally { ocrProg.delete(p.num); if (wr) releaseOcr(wr); p._ocrP = null; p._bulk = false; refreshText(); }
@@ -2352,6 +2396,9 @@ renderLib();
   const go = n => { n=Math.max(1,Math.min(pages.length,Math.round(+n)||1)); const p=pages[n-1]; if(!p) return;
     if (n===1) scrollTo({top:0}); else scrollTo({top:p.el.offsetTop-70}); no.value=''; no.blur(); };
   $('#jTop').onclick = () => go(1);
+  const OQ = { fast:'سريعة (أقل دقة)', good:'متوسطة', best:'عالية (أبطأ)' }; const oq = () => S.ocrQ || (LOW ? 'good' : 'best');
+  const showOQ = () => { $('#ocrQBtn').textContent = 'دقة قراءة الصور: ' + OQ[oq()]; };
+  $('#ocrQBtn').onclick = () => { const o = ['fast','good','best']; S.ocrQ = o[(o.indexOf(oq())+1)%3]; saveS(); showOQ(); toast('الدقة الجديدة بتتطبق على الصفحات اللي لسه ما اتقرتش'); }; showOQ();
   $('#gapBtn').setAttribute('aria-pressed', String(!!S.gap)); $('#gapBtn').onclick = () => { S.gap=!S.gap; saveS(); $('#gapBtn').setAttribute('aria-pressed', String(S.gap)); toast(S.gap?'هيقرأ الكلمات الناقصة (محتاج نت مرة)':'اتقفلت قراءة الكلمات الناقصة'); };
   $('#qSet').onclick = () => { const d=$('#setMenu'); d.open=!d.open; };
   $('#qRead').onclick = () => $('#readBtn').click();
