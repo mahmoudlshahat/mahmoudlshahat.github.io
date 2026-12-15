@@ -374,6 +374,26 @@ input[type=range]{width:90px;accent-color:var(--accent)}
 #jump button:active{background:var(--accent);color:#14120a}
 #jump input{width:58px;min-height:40px;text-align:center;border:1px solid var(--line);background:transparent;color:inherit;border-radius:10px;font-size:1rem}
 #jump .tot{font-size:.78rem;opacity:.75;white-space:nowrap}
+
+#pop .pctl{margin-top:10px;border-top:1px solid var(--pop-line);padding-top:8px;display:flex;flex-direction:column;gap:6px;direction:rtl;font-size:12px}
+#pop .prow{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#pop .prow>span{min-width:46px;color:var(--muted);font-weight:600}
+#pop .prow button{border:1px solid var(--pop-line);background:transparent;color:inherit;border-radius:8px;min-height:30px;padding:0 9px;font-size:12px}
+#pop .prow button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+#pop .prow input{width:64px;min-height:30px;border:1px solid var(--pop-line);border-radius:8px;background:transparent;color:inherit;text-align:center;font-size:14px}
+.w.nm{box-shadow:inset 0 -2px 0 #e11d48}
+.w.nm::after{content:attr(data-nm);position:absolute;top:-8px;right:-2px;min-width:14px;height:14px;padding:0 3px;border-radius:7px;background:#e11d48;color:#fff;font:700 10px/14px system-ui,sans-serif;text-align:center;pointer-events:none}
+svg.pen{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;overflow:visible}
+svg.pen polyline{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#pages.penon svg.pen{pointer-events:auto;touch-action:none;cursor:crosshair}
+#pages.penon .w{pointer-events:none}
+#penBar{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:60;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 16px);background:var(--bar,#fff);color:var(--ink,#111);border:1px solid var(--line,#ccc);border-radius:14px;padding:8px 10px;box-shadow:0 6px 24px rgba(0,0,0,.28);direction:rtl}
+#penBar[hidden]{display:none}
+#penBar button{min-width:36px;min-height:36px;border:1px solid var(--line,#ccc);border-radius:10px;background:transparent;color:inherit;font-size:13px;padding:0 8px}
+#penBar button[aria-pressed=true]{outline:3px solid var(--accent,#2563eb)}
+#penBar .sw{width:30px;height:30px;min-width:30px;border-radius:50%;padding:0}
+.bsep.mine{background:rgba(37,99,235,.25)!important}
+.br .mn{font-size:11px;color:var(--accent);align-self:center}
 </style>
 </head>
 <body>
@@ -431,7 +451,7 @@ input[type=range]{width:90px;accent-color:var(--accent)}
         <button class="btn" id="autoBtn" type="button" aria-pressed="true">نطق تلقائي</button>
         <button class="btn" id="testBtn" type="button">🔊 اختبار الصوت</button>
         <label class="small" for="rate">سرعة النطق</label>
-        <input type="range" id="rate" min="0.5" max="1.2" step="0.05" value="0.9" style="width:100%">
+        <input type="range" id="rate" min="0.5" max="2" step="0.05" value="0.9" style="width:100%">
         <label class="small" for="voice">الصوت الألماني</label>
         <select id="voice" aria-label="الصوت الألماني" style="max-width:100%"><option value="">الصوت الألماني…</option></select>
         <button class="btn" id="themeBtn" type="button" aria-label="تبديل الثيم">فاتح / داكن</button>
@@ -451,6 +471,7 @@ input[type=range]{width:90px;accent-color:var(--accent)}
   <div class="seg" role="group" aria-label="لغات الترجمة"><button type="button" data-lang="de" aria-pressed="true">DE</button><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="ar" aria-pressed="true">ع</button><button type="button" data-lang="eg" aria-pressed="true">مصري</button></div>
   <button class="btn" id="qSet" type="button" aria-label="الإعدادات">⚙</button>
   <button class="btn" id="qRead" type="button" aria-label="اقرأ">▶</button>
+  <button class="btn" id="qPen" type="button" aria-label="قلم">✏️</button>
   <button class="btn" id="qOut" type="button" aria-label="تصغير">−</button><button class="btn" id="qIn" type="button" aria-label="تكبير">+</button>
 </div>
 
@@ -515,6 +536,12 @@ input[type=range]{width:90px;accent-color:var(--accent)}
   <div id="prNote" style="margin-top:10px;font-size:12px;color:var(--muted)"></div>
   <div class="acts"><button class="btn primary" id="prGo" type="button">طباعة</button><button class="btn" id="prCancel" type="button">إلغاء</button></div>
 </div></div>
+<div id="penBar" hidden role="toolbar" aria-label="القلم">
+  <button type="button" class="sw" data-pc="#e11d48" style="background:#e11d48" aria-label="أحمر"></button><button type="button" class="sw" data-pc="#2563eb" style="background:#2563eb" aria-label="أزرق"></button><button type="button" class="sw" data-pc="#16a34a" style="background:#16a34a" aria-label="أخضر"></button><button type="button" class="sw" data-pc="#111111" style="background:#111" aria-label="أسود"></button>
+  <button type="button" data-pt="pen" aria-pressed="true">✏️ قلم</button><button type="button" data-pt="mark" aria-pressed="false">🖍 ماركر</button><button type="button" data-pt="erase" aria-pressed="false">🧽 ممحاة</button>
+  <button type="button" id="penMove" aria-pressed="false">✋ تمرير</button>
+  <button type="button" id="penUndo">↩️</button><button type="button" id="penClr">🗑 الصفحة</button><button type="button" id="penDone">✔ خلصت</button>
+</div>
 <div id="hb" hidden role="toolbar" aria-label="القاموس"></div>
 <div id="pop" hidden role="dialog" aria-label="نطق وترجمة">
   <div class="hd">
@@ -524,7 +551,6 @@ input[type=range]{width:90px;accent-color:var(--accent)}
       <button class="ib" id="pRead" type="button" aria-label="كمّل قراءة من هنا">▶ كمّل</button>
       <button class="ib" id="pHl" type="button" aria-label="هايلايت">🖍 لوّن</button>
       <button class="ib" id="pBank" type="button" aria-label="أضف للبنك">＋ للبنك</button>
-      <button class="ib" id="pSlow" type="button" aria-label="نطق بطيء">بطيء</button>
       <button class="ib" id="pCopy" type="button" aria-label="نسخ"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>
       <button class="ib" id="pClose" type="button" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
@@ -534,6 +560,11 @@ input[type=range]{width:90px;accent-color:var(--accent)}
   <div class="en ar" id="popAr" lang="ar" dir="rtl"></div>
   <div class="en ar eg" id="popEg" lang="ar" dir="rtl"></div>
   <div class="alts" id="popAlts"></div>
+  <div class="pctl" id="pCtl">
+    <div class="prow"><span>السرعة</span><button type="button" data-spd="0.6">🐢 بطيء</button><button type="button" data-spd="0">عادي</button><button type="button" data-spd="1.4">🐇 سريع</button><button type="button" data-spd="2">⚡ سريع جداً</button></div>
+    <div class="prow"><span>التكرار</span><button type="button" data-rep="1">×1</button><button type="button" data-rep="2">×2</button><button type="button" data-rep="3">×3</button><button type="button" data-rep="5">×5</button><button type="button" data-rep="10">×10</button></div>
+    <div class="prow"><span>ترقيم</span><input id="pNum" type="number" min="1" inputmode="numeric" aria-label="الرقم"><button type="button" id="pNumGo">🔢 رقّم</button><button type="button" id="pNumNext">＋ واللي بعدها</button><button type="button" id="pNumDel">✕ شيل</button></div>
+  </div>
 </div>
 
 <div id="loading"><div style="flex-direction:column;align-items:stretch;min-width:min(340px,86vw)"><span id="loadTxt" style="text-align:center">جاري التحميل…</span><div class="lbar"><i id="lfill"></i></div><b id="lpct" style="text-align:center;font-size:20px;font-variant-numeric:tabular-nums">0%</b></div></div>
@@ -744,7 +775,7 @@ async function computeScan(){
     for (let i=1;i<=doc.numPages;i++){
       if (doc!==pdf) return null;
       await bulkYield();
-      const pg = await doc.getPage(i); const c = await pg.getTextContent();
+      const pg = await doc.getPage(i); const c = await pg.getTextContent(); c.items = mergeItems(c.items);
       if (c.items.reduce((n,it)=>n+((it.str||'').replace(/\s+/g,'').length),0) >= 40) c.items.forEach(it => (it.str||'').split(/\s+/).forEach(t => addBookWord(set, t, caps)));
       else need.push(i);
       if (pages[i-1] && !pages[i-1].rendered && !pages[i-1].rendering) { try{ pg.cleanup(); }catch(e){} }
@@ -986,6 +1017,48 @@ $('#pHl').onclick = () => {
   HL.pick(r.left + r.width/2, r.top, cur, c => { setHlWords(p, els, c); closePop(); toast(c ? 'اتلوّن ✓' : 'اتشال اللون'); });
 };
 
+
+/* ---------------- pen: free-hand marks on the page (vector, saved per book) ---------------- */
+let PEN = {}, penSaveT = null, penOn = false, penMove = false, penColor = '#e11d48', penTool = 'pen', penStack = [];
+async function loadPen(){ const id = curId; PEN = {}; penStack = []; if (!id) return; try { const r = await dbDo('notes','readonly', st=>st.get(id+'#pen')); if (id===curId) PEN = (r && r.pages) || {}; } catch(e){} pages.forEach(p => { if (p.rendered) penAttach(p); }); }
+function savePen(){ clearTimeout(penSaveT); const id = curId, d = PEN; penSaveT = setTimeout(() => { if (id) dbDo('notes','readwrite', st=>st.put({ id:id+'#pen', pages:d })).catch(()=>{}); }, 400); }
+const SVGNS = 'http://www.w3.org/2000/svg';
+function penLine(st){
+  const l = document.createElementNS(SVGNS, 'polyline'); l.setAttribute('points', st.p.map((v,i)=> i%2 ? v : v).reduce((a,v,i)=> a + (i%2 ? ','+v+' ' : v), '').trim());
+  l.setAttribute('stroke', st.c); l.setAttribute('stroke-width', st.m ? 16 : 3); if (st.m) l.setAttribute('stroke-opacity', '.38'); return l;
+}
+function penAttach(p){
+  if (!p.el) return; let sv = p.el.querySelector('svg.pen');
+  if (!sv) { sv = document.createElementNS(SVGNS, 'svg'); sv.setAttribute('class', 'pen'); sv.setAttribute('viewBox', '0 0 1 1'); sv.setAttribute('preserveAspectRatio', 'none'); p.el.appendChild(sv); sv.addEventListener('pointerdown', e => penDown(e, p, sv)); }
+  sv.innerHTML = ''; (PEN[p.num] || []).forEach(st => sv.appendChild(penLine(st)));
+}
+function penXY(e, sv){ const r = sv.getBoundingClientRect(); return [ +((e.clientX - r.left) / r.width).toFixed(4), +((e.clientY - r.top) / r.height).toFixed(4) ]; }
+function penDown(e, p, sv){
+  if (!penOn || penMove) return; e.preventDefault(); sv.setPointerCapture(e.pointerId);
+  const arr = PEN[p.num] || (PEN[p.num] = []);
+  if (penTool === 'erase') {
+    const er = ev => { const [x,y] = penXY(ev, sv), r = sv.getBoundingClientRect(), k = 14 / r.width, ky = 14 / r.height; for (let i = arr.length-1; i >= 0; i--) { const s = arr[i]; let hit = false; for (let j = 0; j < s.p.length; j += 2) if (Math.abs(s.p[j]-x) < k && Math.abs(s.p[j+1]-y) < ky) { hit = true; break; } if (hit) { arr.splice(i,1); } } if (!arr.length) delete PEN[p.num]; penAttach(p); };
+    er(e); sv.onpointermove = er; sv.onpointerup = sv.onpointercancel = () => { sv.onpointermove = sv.onpointerup = sv.onpointercancel = null; savePen(); }; return;
+  }
+  const [x0,y0] = penXY(e, sv), st = { c:penColor, m: penTool==='mark' ? 1 : 0, p:[x0,y0] }, ln = penLine(st); sv.appendChild(ln);
+  const upd = () => ln.setAttribute('points', st.p.reduce((a,v,i)=> a + (i%2 ? ','+v+' ' : v), '').trim());
+  sv.onpointermove = ev => { (ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev]).forEach(c => { const [x,y] = penXY(c, sv); st.p.push(x,y); }); upd(); };
+  sv.onpointerup = sv.onpointercancel = () => { sv.onpointermove = sv.onpointerup = sv.onpointercancel = null; if (st.p.length < 4) st.p.push(st.p[0]+0.0005, st.p[1]); upd(); arr.push(st); penStack.push(p.num); savePen(); };
+}
+function setPen(on){
+  penOn = on; $('#pages').classList.toggle('penon', on && !penMove); $('#penBar').hidden = !on; $('#qPen').setAttribute('aria-pressed', String(on));
+  if (on) { closePop(); stopReading(); }
+}
+function penSync(){ $('#pages').classList.toggle('penon', penOn && !penMove); $('#penMove').setAttribute('aria-pressed', String(penMove)); document.querySelectorAll('#penBar [data-pc]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pc===penColor))); document.querySelectorAll('#penBar [data-pt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pt===penTool))); }
+$('#qPen').onclick = () => { if (!pdf) return toast('افتح كتاب الأول'); penMove = false; setPen(!penOn); penSync(); };
+$('#penDone').onclick = () => { setPen(false); };
+$('#penMove').onclick = () => { penMove = !penMove; penSync(); };
+document.querySelectorAll('#penBar [data-pc]').forEach(b => b.onclick = () => { penColor = b.dataset.pc; if (penTool==='erase') penTool = 'pen'; penMove = false; penSync(); });
+document.querySelectorAll('#penBar [data-pt]').forEach(b => b.onclick = () => { penTool = b.dataset.pt; penMove = false; penSync(); });
+$('#penUndo').onclick = () => { while (penStack.length) { const n = penStack.pop(), a = PEN[n]; if (a && a.length) { a.pop(); if (!a.length) delete PEN[n]; if (pages[n-1]) penAttach(pages[n-1]); savePen(); return; } } toast('مفيش حاجة تتلغي'); };
+$('#penClr').onclick = () => { const n = currentPage; if (!PEN[n]) return toast('مفيش رسم في الصفحة دي'); delete PEN[n]; if (pages[n-1]) penAttach(pages[n-1]); savePen(); toast('اتمسح رسم صفحة '+n); };
+penSync();
+
 /* ---------------- popover ---------------- */
 let popPg = null, popCtl = null, popEls = [], popText = '';
 function closePop(){
@@ -994,8 +1067,38 @@ function closePop(){
   if (popCtl) popCtl.abort(); stopReading(); stopSpeech();
 }
 $('#pClose').onclick = closePop;
-$('#pSpeak').onclick = () => speak(popText);
-$('#pSlow').onclick = () => speak(popText, 0.6);
+$('#pSpeak').onclick = () => popSay();
+/* speed + repeat for the popup */
+function speakN(text, rate, n){
+  stopSpeech(); const tok = speakTok = { stop:false };
+  (async () => { for (let k = 0; k < n && !tok.stop; k++) { await speakCore(text, tok, rate); if (tok.stop) break; if (k < n-1) await new Promise(r => setTimeout(r, 350)); } })();
+}
+const rateNow = () => +S.spd || S.rate;
+const popSay = () => speakN(popText, rateNow(), +S.rep || 1);
+function syncCtl(){
+  document.querySelectorAll('#pCtl [data-spd]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.spd === (+S.spd || 0))));
+  document.querySelectorAll('#pCtl [data-rep]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.rep === (+S.rep || 1))));
+}
+document.querySelectorAll('#pCtl [data-spd]').forEach(b => b.onclick = () => { S.spd = +b.dataset.spd; saveS(); syncCtl(); popSay(); });
+document.querySelectorAll('#pCtl [data-rep]').forEach(b => b.onclick = () => { S.rep = +b.dataset.rep; saveS(); syncCtl(); popSay(); });
+syncCtl();
+/* numbering / marking words */
+let NM = {}, nmSaveT = null, popNumAdded = [];
+async function loadNm(){ const id = curId; NM = {}; if (!id) return; try { const r = await dbDo('notes','readonly', st=>st.get(id+'#nm')); if (id===curId) NM = (r && r.pages) || {}; } catch(e){} pages.forEach(p => { if (p.rendered) applyPageNm(p); }); }
+function saveNm(){ clearTimeout(nmSaveT); const id = curId, d = NM; nmSaveT = setTimeout(() => { if (id) dbDo('notes','readwrite', st=>st.put({ id:id+'#nm', pages:d })).catch(()=>{}); }, 400); }
+function applyPageNm(p){ const m = NM[p.num]; (p.words||[]).forEach(w => { if (!w.el) return; const n = m && m[w.i0]; if (n) { w.el.dataset.nm = n; w.el.classList.add('nm'); } else { delete w.el.dataset.nm; w.el.classList.remove('nm'); } }); }
+const nmNext = p => { let mx = 0; Object.values(NM[p.num]||{}).forEach(n => { if (n > mx) mx = n; }); return mx + 1; };
+function nmSet(p, ws, n){ const m = NM[p.num] || (NM[p.num] = {}); ws.forEach(w => { if (n) m[w.i0] = n; else delete m[w.i0]; }); if (!Object.keys(m).length) delete NM[p.num]; applyPageNm(p); saveNm(); }
+function nmOpen(){ popNumAdded = []; const p = popPg, w0 = p && popEls[0] && p.words[+popEls[0].dataset.i], cur = w0 && NM[p.num] && NM[p.num][w0.i0]; $('#pNum').value = cur || ''; $('#pNum').placeholder = p ? String(nmNext(p)) : ''; }
+const popWords = () => popEls.map(e => popPg.words[+e.dataset.i]).filter(Boolean);
+$('#pNumGo').onclick = () => { const p = popPg; if (!p || !popEls.length) return; const n = Math.max(1, Math.floor(+$('#pNum').value || nmNext(p))); const ws = popWords(); nmSet(p, ws, n); $('#pNum').value = n; popNumAdded = ws.slice(); toast('اتحط رقم '+n+' ✓ — «＋ واللي بعدها» بيكمّل بنفس الرقم على الكلمة اللي بعدها'); };
+$('#pNumNext').onclick = () => {
+  const p = popPg; if (!p || !popEls.length) return; let n = Math.floor(+$('#pNum').value); if (!n) { n = nmNext(p); $('#pNum').value = n; }
+  if (!popNumAdded.length) { const ws = popWords(); nmSet(p, ws, n); popNumAdded = ws.slice(); }
+  const last = popNumAdded[popNumAdded.length-1], nx = p.words[last.i + 1]; if (!nx) return toast('دي آخر كلمة في الصفحة');
+  nmSet(p, [nx], n); popNumAdded.push(nx); toast('اتعلّمت: '+nx.t+' ← '+n);
+};
+$('#pNumDel').onclick = () => { const p = popPg; if (!p) return; nmSet(p, popWords().concat(popNumAdded), 0); popNumAdded = []; $('#pNum').value = ''; toast('اتشال الرقم'); };
 $('#pCopy').onclick = async () => { try{ await navigator.clipboard.writeText(popText); toast('اتنسخ'); }catch(e){ toast('تعذّر النسخ'); } };
 document.addEventListener('keydown', e => { if (e.key==='Escape') closePop(); });
 
@@ -1018,7 +1121,8 @@ async function showUnit(pg, els, text, kind, noSpeak){
   if (top + ph > H + 40 && minY - ph - 8 > -40) top = minY - ph - 8;
   pop.style.left = left+'px'; pop.style.top = top+'px';
   requestAnimationFrame(()=>pop.scrollIntoView({block:'nearest', behavior:'smooth'}));
-  if (S.auto && !noSpeak) speak(text);
+  nmOpen(); syncCtl();
+  if (S.auto && !noSpeak) speakN(text, rateNow(), +S.rep || 1);
   if (popCtl) popCtl.abort(); popCtl = new AbortController();
   const mine = popCtl;
   if (S.lang.ar || (S.lang.eg && !egDirect)) translateAr(text, mine.signal).then(t => { if (mine.signal.aborted) return; ar.textContent = t; if (!egDirect && window.EG) eg.textContent = '🇪🇬 ' + EG.fix(t) + '  (تقريبي)'; }).catch(e => { if (mine.signal.aborted) return; if (!egDirect) eg.textContent = '🇪🇬 محتاجة نت (أول مرة)'; ar.className='en ar err'; ar.textContent = navigator.onLine ? 'تعذّر جلب الترجمة العربية.' : 'الترجمة العربية محتاجة نت (أول مرة بس لكل كلمة).'; });
@@ -1175,7 +1279,7 @@ async function openBuffer(buf, name, id, startPage, fileName){
     if (pdf) { try{ pdf.destroy(); }catch(e){} }
     const CDN = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@'+(pdfjsLib.version||'4.10.38')+'/';
     pdf = await pdfjsLib.getDocument({ data: buf, disableFontFace: true, useSystemFonts: true, cMapUrl: CDN+'cmaps/', cMapPacked: true, standardFontDataUrl: CDN+'standard_fonts/', wasmUrl: CDN+'wasm/' }).promise;
-    curId = id; loadHl(); loading(true, 'برسم الصفحات…', 85);
+    curId = id; loadHl(); loadNm(); loadPen(); loading(true, 'برسم الصفحات…', 85);
     $('#empty').hidden = true;
     pages.forEach(p => { if (p.rendered || p.rendering) unrender(p); }); queue.clear();
     pagesEl.innerHTML = ''; pages = []; renderedOrder = [];
@@ -1244,7 +1348,7 @@ function unrender(p){
   if (popEls.length && p.el.contains(pop)) closePop();
   p._gen = (p._gen||0)+1; if (p.rendering) { try{ p._rt && p._rt.cancel(); }catch(e){} p.rendering=false; fgRender.delete(p.num); }
   p.el.querySelectorAll('canvas').forEach(c=>{ c.width=0; c.height=0; });
-  p.el.querySelectorAll('canvas,.tl,.ocrtag').forEach(n=>n.remove());
+  p.el.querySelectorAll('canvas,.tl,.ocrtag,svg.pen').forEach(n=>n.remove());
   p.rendered=false; p.words=[]; p.content=null; p._tag=null; p._rt=null; freePage(p);
   const ph=p.el.querySelector('.ph'); if(!ph){ const d=document.createElement('div'); d.className='ph'; d.textContent='صفحة '+p.num; p.el.appendChild(d); }
   renderedOrder = renderedOrder.filter(x=>x!==p);
@@ -1322,14 +1426,14 @@ async function drawPage(p, free){
     p.el.querySelectorAll('.ph').forEach(n=>n.remove());
     p.el.appendChild(canvas); p._stage = 'text';
     renderedOrder = renderedOrder.filter(x=>x!==p); renderedOrder.push(p); evict(p);
-    if (!p.content) p.content = await p.proxy.getTextContent();
+    if (!p.content) { p.content = await p.proxy.getTextContent(); p.content.items = mergeItems(p.content.items); }
     const hasText = p.content.items.reduce((n,it)=>n+((it.str||'').replace(/\s+/g,'').length),0) >= 40;   // a page number or watermark alone does not make a page 'text'
     const layer = document.createElement('div'); layer.className='tl';
     p.el.appendChild(layer);
     if (hasText) { buildTextLayer(p, vp, layer); gapScan(p, vp, layer); }
     else { free(); await buildOcrLayer(p, vp, layer); }              // reading a picture page must not block drawing the others
     if (p._gen!==gen) return;
-    p.rendered = true; if (typeof applyPageHl==='function') applyPageHl(p);
+    p.rendered = true; if (typeof applyPageHl==='function') { applyPageHl(p); applyPageNm(p); penAttach(p); }
   } catch(e){
     if (p._gen===gen && !(e && e.name==='RenderingCancelledException')) { console.error('render', p.num, e); toast('مشكلة في عرض صفحة '+p.num+': '+(e&&e.message||e), 6000); }
   }
@@ -1346,6 +1450,22 @@ setInterval(() => {
   }
 }, 4000);
 
+/* PDFs split a word where the colour changes ("F" + "a" + "ss"): glue touching neighbours back into one item */
+function mergeItems(items){
+  const out = [];
+  for (const it of items) {
+    const pv = out[out.length-1];
+    if (pv && it.str && pv.str && it.transform && pv.transform && it.dir !== 'rtl' && pv.dir !== 'rtl' && !/\s$/.test(pv.str) && !/^\s/.test(it.str)) {
+      const h = Math.hypot(pv.transform[2], pv.transform[3]) || 1, a = pv.transform, b = it.transform;
+      if (Math.abs(a[1]) < 0.01 && Math.abs(a[2]) < 0.01 && Math.abs(b[1]) < 0.01 && Math.abs(b[2]) < 0.01 && Math.abs(a[5]-b[5]) <= h*0.3 && Math.abs(Math.hypot(b[2],b[3]) - h) <= h*0.3) {
+        const gap = b[4] - (a[4] + pv.width);
+        if (gap >= -h*0.3 && gap <= h*0.3) { out[out.length-1] = Object.assign({}, pv, { str: pv.str + it.str, width: Math.max(pv.width, b[4] + it.width - a[4]) }); continue; }
+      }
+    }
+    out.push(it);
+  }
+  return out;
+}
 /* ---------------- text layer (one clickable box per word) ---------------- */
 function addWord(p, layer, rec){ rec.i0 = p.words.length; rec.i = p.words.length; p.words.push(rec); return rec; }
 function buildTextLayer(p, vp, layer){
@@ -1443,7 +1563,7 @@ async function gapScan(p, vp, layer){
       const rec = addWord(p, layer, { t:o.t, el:span, line:o.line, x:o.x0*W, y:o.y1*H, fh:(o.y1-o.y0)*H, w:(o.x1-o.x0)*W, gap:true });
       span.dataset.i = rec.i;
     }
-    orderWords(p, W); indexSentences(p); applyPageHl(p);
+    orderWords(p, W); indexSentences(p); applyPageHl(p); applyPageNm(p);
   } catch(e){ console.error(e); }
 }
 
@@ -1769,7 +1889,7 @@ const isCap = w => /^\p{Lu}/u.test(w);
 const DET = new Set('der die das den dem des ein eine einen einem einer eines kein keine keinen keinem keiner mein meine meinen meinem meiner dein deine deinen deinem deiner sein seine seinen seinem seiner ihr ihre ihren ihrem ihrer unser unsere unseren unserem euer eure dieser diese dieses diesen diesem jeder jede jedes jeden welche welcher welches welchen im am zum zur vom beim ins ans'.split(' '));
 // words of a page + for every capitalised word: 1 = seen as a noun (after an article / inside a sentence), 0 = only seen as the first word of a sentence
 async function pageTokens(n){
-  const doc = pdf, pg = await doc.getPage(n); const c = await pg.getTextContent();
+  const doc = pdf, pg = await doc.getPage(n); const c = await pg.getTextContent(); c.items = mergeItems(c.items);
   const seq = [];
   if (c.items.some(it=>it.str && it.str.trim())) c.items.forEach(it => { let f = true; (it.str||'').split(/\s+/).forEach(t => { if (!t) return; seq.push({ t, first:f }); f = false; }); });
   else { const o = (pages[n-1] && pages[n-1].ocr) || await ocrLoad(curId, n); let pl = null; if (o) o.forEach(x => { seq.push({ t:x.t, first: x.line!==pl }); pl = x.line; }); }
@@ -2046,10 +2166,10 @@ function setScope(sc){
 }
 addEventListener('pagehide', flushBank); document.addEventListener('visibilitychange', () => { if (document.hidden) flushBank(); });
 function renderChips(){
-  const box = $('#bChips'); const counts = { all:0, dif:0, der:0, die:0, das:0, v:0, vs:0, vi:0, p:0, o:0 };
-  bankRows.forEach(r => { if (r.type==='h') return; counts.all++; counts[catOf(r)]++; if (r.diff) counts.dif++; if (catOf(r)==='v') { const k=VB.kind(r.de); if (k==='sep') counts.vs++; else if (k==='insep') counts.vi++; } });
+  const box = $('#bChips'); const counts = { all:0, mine:0, auto:0, sent:0, dif:0, der:0, die:0, das:0, v:0, vs:0, vi:0, p:0, o:0 };
+  bankRows.forEach(r => { if (r.type==='h') return; counts.all++; counts[catOf(r)]++; if (r.mine) counts.mine++; else counts.auto++; if (r.sent) counts.sent++; if (r.diff) counts.dif++; if (catOf(r)==='v') { const k=VB.kind(r.de); if (k==='sep') counts.vs++; else if (k==='insep') counts.vi++; } });
   box.innerHTML = '';
-  [['all','الكل'],['der','der'],['die','die'],['das','das'],['dif','📌 الاختلافات'],['v','أفعال'],['vs','↗ منفصلة'],['vi','🔗 متصلة'],['p','حروف'],['o','أخرى']].forEach(([k,label]) => {
+  [['all','الكل'],['mine','✍ اللي ضفتها'],['auto','⚙ المستخرجة'],['sent','💬 الجمل'],['der','der'],['die','die'],['das','das'],['dif','📌 الاختلافات'],['v','أفعال'],['vs','↗ منفصلة'],['vi','🔗 متصلة'],['p','حروف'],['o','أخرى']].forEach(([k,label]) => {
     const b = document.createElement('button'); b.type='button'; b.className='chip'+(['der','die','das'].includes(k)?' c-'+k:''); b.textContent = label+' ('+counts[k]+')'; b.setAttribute('aria-pressed', String(bankFilter===k));
     b.onclick = () => { bankFilter = k; resetBank(); }; box.appendChild(b);
   });
@@ -2062,8 +2182,9 @@ function renderBank(){
   let list = bankRows.slice();
   const plain = bankFilter==='all' && bankSort==='page' && !q;
   if (!plain) list = list.filter(r => r.type!=='h');
-  if (bankFilter==='dif') list = list.filter(r => r.diff); else if (bankFilter==='vs') list = list.filter(r => catOf(r)==='v' && VB.kind(r.de)==='sep'); else if (bankFilter==='vi') list = list.filter(r => catOf(r)==='v' && VB.kind(r.de)==='insep'); else if (bankFilter!=='all') list = list.filter(r => catOf(r)===bankFilter);
+  if (bankFilter==='dif') list = list.filter(r => r.diff); else if (bankFilter==='mine') list = list.filter(r => r.mine); else if (bankFilter==='auto') list = list.filter(r => !r.mine); else if (bankFilter==='sent') list = list.filter(r => r.sent); else if (bankFilter==='vs') list = list.filter(r => catOf(r)==='v' && VB.kind(r.de)==='sep'); else if (bankFilter==='vi') list = list.filter(r => catOf(r)==='v' && VB.kind(r.de)==='insep'); else if (bankFilter!=='all') list = list.filter(r => catOf(r)===bankFilter);
   if (q) list = list.filter(r => lc(r.de).includes(q) || lc(r.en||'').includes(q) || (r.ar||'').includes(q));
+  if (bankSort==='page' && bankFilter==='all' && !q && list.some(r => r.mine) && list.some(r => r.type!=='h' && !r.mine)) { const a = list.filter(r => r.mine), b = list.filter(r => !r.mine); list = [{ type:'sep', label:'✍ اللي ضفتها أنت ('+a.length+')', mine:1 }].concat(a, [{ type:'sep', label:'⚙ المستخرجة من الكتاب' }], b); }
   if (bankSort==='az') list.sort((a,b)=>lc(a.de).localeCompare(lc(b.de),'de'));
   else if (bankSort==='type') { list.sort((a,b)=> (CAT_ORDER[catOf(a)]-CAT_ORDER[catOf(b)]) || (catOf(a)==='v' ? vcmp(a,b) : 0) || lc(a.de).localeCompare(lc(b.de),'de'));
     const out2 = []; let lk2 = null; list.forEach(r => { if (catOf(r)==='v') { const k = vkey(r); if (k!==lk2) { out2.push({ type:'sep', label: VB.label(k) }); lk2 = k; } } else lk2 = null; out2.push(r); }); list = out2; }
@@ -2078,7 +2199,7 @@ function renderBank(){
   }
   const mkRow = r => {
     const row = document.createElement('div');
-    if (r.type==='sep') { row.className='bsep'; row.textContent=r.label; row.style.cssText='padding:4px 10px;margin:8px 0 2px;font-weight:700;font-size:12px;background:rgba(127,127,127,.22);border-radius:6px;direction:rtl'; box.appendChild(row); return; }
+    if (r.type==='sep') { row.className='bsep'+(r.mine?' mine':''); row.textContent=r.label; row.style.cssText='padding:4px 10px;margin:8px 0 2px;font-weight:700;font-size:12px;background:rgba(127,127,127,.22);border-radius:6px;direction:rtl'; box.appendChild(row); return; }
     const mk = (cls, val, ph) => { const i=document.createElement('input'); i.className=cls; i.value=val||''; i.placeholder=ph||''; i.spellcheck=false; return i; };
     const dl = document.createElement('button'); dl.type='button'; dl.textContent='🗑'; dl.title='مسح'; dl.onclick = () => { removeRow(r); saveBankSoon(); renderBank(); };
     if (r.type==='h') {
@@ -2156,7 +2277,7 @@ $('#bPrev').onclick = () => { const t = bankPage-1; if (t>=1) { loadBank(t); scr
 $('#bNext').onclick = () => { const t = bankPage+1; if (pdf && t<=pdf.numPages) { loadBank(t); scrollTo({top:pages[t-1].el.offsetTop-70}); } };
 $('#bFilter').addEventListener('input', resetBank);
 $('#bSort').onchange = () => { bankSort = $('#bSort').value; resetBank(); };
-$('#bAdd').onclick = () => { bankFilter='all'; bankSort='page'; $('#bSort').value='page'; $('#bFilter').value=''; addRowTop({ id:uid(), kind:'o', art:'', de:'', en:'', ar:'' }); resetBank(); const f = $('#bRows').querySelector('.br:nth-child(2) input.de'); if (f) f.focus(); saveBankSoon(); };
+$('#bAdd').onclick = () => { bankFilter='all'; bankSort='page'; $('#bSort').value='page'; $('#bFilter').value=''; addRowTop({ id:uid(), kind:'o', art:'', de:'', en:'', ar:'', mine:1 }); resetBank(); const f = $('#bRows').querySelector('.br:nth-child(2) input.de'); if (f) f.focus(); saveBankSoon(); };
 $('#bHead').onclick = () => { bankFilter='all'; bankSort='page'; $('#bSort').value='page'; $('#bFilter').value=''; if (bankScope==='book') return toast('العناوين بتتضاف من وضع "الصفحة"'); addRowTop({ id:uid(), type:'h', de:'' }); resetBank(); const f = $('#bRows').querySelector('.br.hr input'); if (f) f.focus(); saveBankSoon(); };
 $('#bCap').onclick = () => { let c=0; bankRows.forEach(r=>{ if (r.type!=='h' && r.kind==='n' && r.de && r.de[0]!==r.de[0].toUpperCase()) { r.de = r.de[0].toUpperCase()+r.de.slice(1); c++; } }); saveBankSoon(); renderBank(); toast(c ? 'اتكبّر أول حرف في '+c+' اسم' : 'كل الأسماء أول حرفها كبير'); };
 $('#bFill').onclick = () => runBuild(bankPage);
@@ -2217,13 +2338,27 @@ async function addWordToBank(n, w){
   if (!curId) return; let rows = n===bankPage && bankOpen && bankScope==='page' ? bankRows : await bankLoadRec(n);
   if (!rows) { toast('الصفحة لسه ما اتجهزتش — بجهّز كلمات الصفحة كلها…', 3500); rows = []; await buildPageRows(n, rows, null); await bankPut(n, rows); if (n===bankPage && bankOpen && bankScope==='page') { bankRows = rows; resetBank(); } else if (bankOpen && bankScope==='book') loadBookScope(); refreshBankCov(); return toast('اتجهّزت كلمات صفحة '+n+' (والكلمة معاهم)'); }
   if (rows.some(r=>r.type!=='h' && lc(r.de)===lc(w))) return toast('الكلمة موجودة بالفعل في بنك الصفحة');
-  const row = { id:uid(), de:w, en:'', ar:'' }; rows.unshift(row); toast('اتضافت للبنك: '+w);
+  const row = { id:uid(), de:w, en:'', ar:'', mine:1 }; rows.unshift(row); toast('اتضافت للبنك: '+w);
   if (n===bankPage && bankOpen && bankScope==='page') { bankRows = rows; renderBank(); }
   await enrichRows([row]); await bankPut(n, rows); if (bankOpen && bankScope==='book') loadBookScope(); else if (n===bankPage && bankOpen) renderBank(); refreshBankCov();
 }
+async function addSentToBank(n, text){
+  const s = text.replace(/\s+/g,' ').trim(); if (s.length < 3 || !curId) return;
+  let rows = n===bankPage && bankOpen && bankScope==='page' ? bankRows : await bankLoadRec(n);
+  if (!rows) { toast('الصفحة لسه ما اتجهزتش — بجهّز كلمات الصفحة كلها…', 3500); rows = []; await buildPageRows(n, rows, null); await bankPut(n, rows); }
+  if (rows.some(r=>r.type!=='h' && lc(r.de)===lc(s))) return toast('الجملة موجودة بالفعل في بنك الصفحة');
+  const row = { id:uid(), kind:'o', art:'', de:s, en:'', ar:'', sent:1, mine:1, man:1, v:KV }; rows.unshift(row);
+  toast('اتضافت الجملة للبنك ✓ (بترجمتها)');
+  if (n===bankPage && bankOpen && bankScope==='page') { bankRows = rows; renderBank(); }
+  await bankPut(n, rows);
+  try { const [e, a] = await Promise.allSettled([translate(s), translateAr(s)]); if (e.status==='fulfilled' && e.value.text) { row.en = e.value.text; row.m_en = 1; } if (a.status==='fulfilled' && a.value) { row.ar = a.value; row.m_ar = 1; } } catch(e){}
+  await bankPut(n, rows); if (bankOpen) { if (bankScope==='book') loadBookScope(); else if (n===bankPage) { bankRows = rows; renderBank(); } } refreshBankCov();
+  if (!row.en || !row.ar) toast('الجملة اتحفظت، بس الترجمة مش كاملة — شغّل النت وعدّلها من البنك', 5000);
+}
 $('#pBank').onclick = () => {
   if (!popPg || !curId) return;
-  const w = popText.replace(/^[^\p{L}]+|[^\p{L}]+$/gu,''); if (!w || /\s/.test(popText.trim())) return toast('اختار كلمة واحدة عشان تضيفها للبنك');
+  if (/\s/.test(popText.trim())) return addSentToBank(popPg.num, popText);
+  const w = popText.replace(/^[^\p{L}]+|[^\p{L}]+$/gu,''); if (!w) return toast('اختار كلمة أو جملة عشان تضيفها للبنك');
   addWordToBank(popPg.num, w);
 };
 /* ---- hover on a word: is it in this page's bank? add / remove ---- */
