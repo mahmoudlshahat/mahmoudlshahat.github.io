@@ -370,6 +370,7 @@ input[type=range]{width:90px;accent-color:var(--accent)}
 
 #jump{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:4px;padding:5px 7px;border-radius:99px;background:var(--bar);border:1px solid var(--line);box-shadow:0 4px 18px rgba(0,0,0,.28);direction:ltr}
 #jump[hidden]{display:none}
+#jump button[aria-pressed=true]{background:var(--accent);color:#fff}
 #jump button{min-width:40px;min-height:40px;border-radius:99px;border:1px solid var(--line);background:transparent;color:inherit;font-size:1.05rem;cursor:pointer;padding:0 6px}
 #jump button:active{background:var(--accent);color:#14120a}
 #jump input{width:58px;min-height:40px;text-align:center;border:1px solid var(--line);background:transparent;color:inherit;border-radius:10px;font-size:1rem}
@@ -383,12 +384,15 @@ input[type=range]{width:90px;accent-color:var(--accent)}
 #pop .prow input{width:64px;min-height:30px;border:1px solid var(--pop-line);border-radius:8px;background:transparent;color:inherit;text-align:center;font-size:14px}
 .w.nm::after{content:attr(data-nm);position:absolute;left:100%;bottom:calc(100% - .3em);margin-left:-.25em;font-size:calc(var(--nmk,.42)*1em);line-height:1.15;min-width:1.15em;padding:0 .15em;border-radius:1em;background:#e11d48;color:#fff;font-weight:700;font-family:system-ui,sans-serif;text-align:center;pointer-events:none}
 .w.tr::before{content:attr(data-tr);position:absolute;left:50%;bottom:calc(100% - .14em);transform:translateX(-50%);font-size:calc(var(--trk,.45)*1em);line-height:1;color:var(--trc,#1d4ed8);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;font-weight:700;white-space:nowrap;unicode-bidi:plaintext;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;pointer-events:none}
-.pinm{position:absolute;z-index:7;width:22px;height:22px;margin:-21px 0 0 -11px;padding:0;border:0;background:transparent;font-size:18px;line-height:22px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
+.pinm{position:absolute;z-index:7;width:var(--ps,24px);height:var(--ps,24px);margin:calc(var(--ps,24px)*-.95) 0 0 calc(var(--ps,24px)*-.5);padding:0;border:0;background:transparent;line-height:0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
 .pinm.empty{opacity:.6}
 #pages.penon .pinm{pointer-events:none}
 #pages.pinon,#pages.pinon .w{cursor:crosshair}
 #pinBox{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:70;width:min(420px,calc(100vw - 16px));background:var(--pop,#fff);color:var(--ink,#111);border:1px solid var(--line,#ccc);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.35);padding:10px;direction:rtl;font-family:system-ui,sans-serif}
 #pinBox[hidden]{display:none}
+.pinm svg{width:100%;height:100%;display:block}
+#pinBox .acts button.dot{width:28px;height:28px;border-radius:50%;border:2px solid rgba(0,0,0,.2);padding:0;cursor:pointer}
+#pinBox input[type=color]{width:38px;height:30px;padding:2px}
 #pinBox textarea{width:100%;box-sizing:border-box;min-height:120px;resize:vertical;border:1px solid var(--line,#ccc);border-radius:10px;background:transparent;color:inherit;font:16px/1.6 system-ui,sans-serif;padding:8px}
 #pinBox .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
 #pop .prow input#trTxt{flex:1;min-width:120px;width:auto;text-align:start;padding:0 8px}
@@ -416,6 +420,7 @@ svg.pen polyline{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-eff
   <input id="jNo" type="number" min="1" inputmode="numeric" aria-label="رقم الصفحة" placeholder="صفحة">
   <span class="tot" id="jTot"></span>
   <button type="button" id="jGo" aria-label="اذهب للصفحة">➜</button>
+  <button type="button" id="jPin" aria-label="دبوس ملاحظة" title="دبوس ملاحظة" aria-pressed="false">📌</button>
 </div>
 <div id="bar" role="toolbar" aria-label="أدوات الكتاب">
   <span class="title">كتاب ألماني تفاعلي</span>
@@ -558,6 +563,7 @@ svg.pen polyline{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-eff
 </div>
 <div id="pinBox" hidden role="dialog" aria-label="ملاحظة الدبوس">
   <div style="display:flex;align-items:center;margin-bottom:6px"><b style="flex:1" id="pinTitle">📌 ملاحظة</b><button class="btn" id="pinClose" type="button" aria-label="إغلاق">✕</button></div>
+  <div class="acts" style="margin:0 0 8px"><button class="btn" type="button" id="pinSm">حجم −</button><button class="btn" type="button" id="pinBg">حجم +</button><button type="button" class="dot" data-pinc="#e11d48" style="background:#e11d48" aria-label="أحمر"></button><button type="button" class="dot" data-pinc="#2563eb" style="background:#2563eb" aria-label="أزرق"></button><button type="button" class="dot" data-pinc="#16a34a" style="background:#16a34a" aria-label="أخضر"></button><button type="button" class="dot" data-pinc="#f59e0b" style="background:#f59e0b" aria-label="برتقالي"></button><button type="button" class="dot" data-pinc="#111111" style="background:#111" aria-label="أسود"></button><input type="color" id="pinCol" aria-label="لون تاني"></div>
   <textarea id="pinTa" dir="auto" placeholder="اكتب ملاحظتك هنا… (بتتحفظ لوحدها)"></textarea>
   <div class="acts"><button class="btn primary" id="pinDone" type="button">✔ تمام</button><button class="btn" id="pinDel" type="button">🗑 امسح الدبوس</button><span style="font-size:12px;opacity:.7">لتحريكه: اسحبه</span></div>
 </div>
@@ -2573,7 +2579,7 @@ renderLib();
 
 /* ---------------- my translation above a word ---------------- */
 let TR = {}, trSaveT = null;
-let ANN = { trk:.45, nmk:.42, col:'#1d4ed8' };
+let ANN = { trk:.45, nmk:.42, col:'#1d4ed8', ps:24, pc:'#e11d48' };
 try { Object.assign(ANN, JSON.parse(localStorage.getItem('dbook.ann') || '{}')); } catch(e){}
 function annApply(){ const st = $('#pages').style; st.setProperty('--trk', ANN.trk); st.setProperty('--nmk', ANN.nmk); $('#trCol').value = ANN.col; try { localStorage.setItem('dbook.ann', JSON.stringify(ANN)); } catch(e){} }
 async function loadTr(){ const id = curId; TR = {}; if (!id) return; try { const r = await dbDo('notes','readonly', st=>st.get(id+'#tr')); if (id===curId) TR = (r && r.pages) || {}; } catch(e){} pages.forEach(p => { if (p.rendered) applyPageTr(p); }); }
@@ -2606,7 +2612,7 @@ function flushPins(){ if (pinSaveT) { clearTimeout(pinSaveT); writePins(curId, P
 function attachPins(p){
   if (!p.el) return; p.el.querySelectorAll('.pinm').forEach(n => n.remove());
   (PIN[p.num] || []).forEach(pin => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'pinm' + (pin.text.trim() ? '' : ' empty'); b.textContent = '📌'; b.title = pin.text || 'ملاحظة'; b.setAttribute('aria-label', 'دبوس ملاحظة');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pinm' + (pin.text.trim() ? '' : ' empty'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 23C12 23 4 13.5 4 8.5a8 8 0 0 1 16 0C20 13.5 12 23 12 23Z" fill="currentColor" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="8.5" r="3" fill="#fff"/></svg>'; b.style.color = pin.c || '#e11d48'; b.style.setProperty('--ps', (pin.s || 24)+'px'); b.title = pin.text || 'ملاحظة'; b.setAttribute('aria-label', 'دبوس ملاحظة');
     b.style.left = (pin.x*100)+'%'; b.style.top = (pin.y*100)+'%';
     b.addEventListener('click', e => { e.stopPropagation(); if (b.dataset.drag) { delete b.dataset.drag; return; } openPin(p, pin); });
     b.addEventListener('pointerdown', e => {
@@ -2617,16 +2623,21 @@ function attachPins(p){
     p.el.appendChild(b);
   });
 }
-function openPin(p, pin){ closePop(); pinCur = { p, pin }; $('#pinTitle').textContent = '📌 ملاحظة — صفحة '+p.num; $('#pinTa').value = pin.text; $('#pinBox').hidden = false; }
+function openPin(p, pin){ closePop(); pinCur = { p, pin }; $('#pinTitle').textContent = '📌 ملاحظة — صفحة '+p.num; $('#pinTa').value = pin.text; $('#pinCol').value = pin.c || '#e11d48'; $('#pinBox').hidden = false; }
 function closePin(){ flushPins(); pinCur = null; const b = $('#pinBox'); if (b) b.hidden = true; }
-function setPinMode(on){ pinMode = on; $('#pages').classList.toggle('pinon', on); ['#pinBtn','#qPin'].forEach(s => $(s).setAttribute('aria-pressed', String(on))); }
+function setPinMode(on){ pinMode = on; $('#pages').classList.toggle('pinon', on); ['#pinBtn','#qPin','#jPin'].forEach(s => $(s).setAttribute('aria-pressed', String(on))); }
 function pinToggle(){ if (!pdf) return toast('افتح كتاب الأول'); if (penOn) setPen(false); closePop(); closePin(); setPinMode(!pinMode); if (pinMode) toast('اضغط في أي مكان على الصفحة عشان تحط الدبوس', 3500); }
-$('#pinBtn').onclick = pinToggle; $('#qPin').onclick = pinToggle;
+$('#pinBtn').onclick = pinToggle; $('#qPin').onclick = pinToggle; $('#jPin').onclick = pinToggle;
+function pinLook(k, v){ if (!pinCur) return; pinCur.pin[k] = v; ANN[k === 'c' ? 'pc' : 'ps'] = v; annApply(); attachPins(pinCur.p); savePins(); }
+document.querySelectorAll('#pinBox [data-pinc]').forEach(b => b.onclick = () => { pinLook('c', b.dataset.pinc); $('#pinCol').value = b.dataset.pinc; });
+$('#pinCol').oninput = () => pinLook('c', $('#pinCol').value);
+$('#pinSm').onclick = () => pinCur && pinLook('s', Math.max(14, (pinCur.pin.s || 24) - 4));
+$('#pinBg').onclick = () => pinCur && pinLook('s', Math.min(60, (pinCur.pin.s || 24) + 4));
 $('#penBtn').onclick = () => { setPinMode(false); closePin(); $('#qPen').click(); };
 $('#qPen').addEventListener('click', () => { setPinMode(false); closePin(); });
 $('#pages').addEventListener('click', e => {
   if (!pinMode) return; const el = e.target.closest('.page'); if (!el) return; e.preventDefault(); e.stopPropagation();
-  const p = pages[+el.dataset.n-1], r = el.getBoundingClientRect(), pin = { x:+((e.clientX-r.left)/r.width).toFixed(4), y:+((e.clientY-r.top)/r.height).toFixed(4), text:'' };
+  const p = pages[+el.dataset.n-1], r = el.getBoundingClientRect(), pin = { x:+((e.clientX-r.left)/r.width).toFixed(4), y:+((e.clientY-r.top)/r.height).toFixed(4), text:'', c:ANN.pc, s:ANN.ps };
   (PIN[p.num] || (PIN[p.num] = [])).push(pin); setPinMode(false); attachPins(p); savePins(); openPin(p, pin); setTimeout(() => $('#pinTa').focus(), 50);
 }, true);
 $('#pages').addEventListener('pointerdown', e => { if (pinMode) e.stopPropagation(); }, true);
