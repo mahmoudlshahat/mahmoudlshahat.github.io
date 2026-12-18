@@ -773,6 +773,7 @@ window.EG=(function(){
     <button class="mode-btn" id="diffBtn" type="button" onclick="openDiff()">📌 بنك الاختلافات (0)</button>
     <button class="mode-btn" id="egBtn" type="button" onclick="toggleEg()">🇪🇬 عامية مصرية: شغّال</button>
     <button class="mode-btn" id="plBtn" type="button" onclick="togglePl()">🧩 ترتيب بنهاية الجمع: مطفي</button>
+    <button class="mode-btn" id="irrBtn" type="button" onclick="openIrregular()">⚡ الأفعال الشاذة</button>
   </div>
 
   <div class="projects-panel">
@@ -2889,5 +2890,170 @@ updateDiffBtn();
   window.speakWithRate=(text,lang,rate)=>{ const l=lang.slice(0,2); return missing(l) ? online(text,l,rate) : r0(text,lang,rate); };
 })();
 </script>
+
+<style>
+#irr{position:fixed;inset:0;z-index:9000;background:#f1f5f9;display:flex;flex-direction:column;direction:rtl;font-family:inherit}
+#irr[hidden]{display:none}
+#irr .ih{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#1e3c72;color:#fff}
+#irr .ih h2{margin:0;font-size:1.05rem;flex:1}
+#irr .ib{border:0;border-radius:9px;padding:8px 12px;cursor:pointer;font-size:.9rem;background:#e2e8f0;color:#1e293b;font-family:inherit}
+#irr .ib.p{background:#2563eb;color:#fff}#irr .ib.g{background:#16a34a;color:#fff}#irr .ib.r{background:#dc2626;color:#fff}
+#irr .ib.on{outline:3px solid #f59e0b}
+#irr .ib.x{background:rgba(255,255,255,.18);color:#fff}
+#irr .ibody{flex:1;overflow-y:auto;padding:10px 12px 40px;display:flex;flex-direction:column;gap:10px}
+#irr .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#irr textarea,#irr input[type=text],#irr input[type=number],#irr input[type=search]{border:1px solid #cbd5e1;border-radius:9px;padding:8px 10px;font-size:.95rem;font-family:inherit;background:#fff;color:#0f172a;min-width:0}
+#irr textarea{width:100%;min-height:96px;direction:auto;box-sizing:border-box}
+#irr .note{font-size:.82rem;color:#475569;margin:0;line-height:1.7}
+#irr .vc{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;border-inline-start:6px solid var(--vc,#cbd5e1)}
+#irr .vc.play{box-shadow:0 0 0 3px #f59e0b}
+#irr .vf{direction:ltr;text-align:left;font-size:1.25rem;font-weight:700;color:var(--vt,#0f172a);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+#irr .vf i{font-style:normal}
+#irr .vf s{text-decoration:none;opacity:.45}
+#irr .va{font-size:1rem;color:#334155}
+#irr .vn{border-inline-start:4px solid var(--pc);background:#f8fafc;border-radius:6px;padding:5px 9px;font-size:.88rem;white-space:pre-wrap;overflow-wrap:anywhere}
+#irr .vb{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#irr .vb .ib{padding:6px 10px;font-size:.85rem}
+#irr .sw{display:flex;gap:10px;flex-wrap:wrap}
+#irr .sw button{width:34px;height:34px;border-radius:50%;border:2px solid #cbd5e1;cursor:pointer}
+#irr .sw button.on{outline:3px solid #2563eb;outline-offset:2px}
+#irrM{position:absolute;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;padding:14px}
+#irrM[hidden]{display:none}
+#irrM .box{background:#fff;border-radius:14px;padding:14px;width:min(460px,100%);display:flex;flex-direction:column;gap:10px}
+</style>
+<div id="irr" hidden>
+  <div class="ih"><h2>⚡ الأفعال الشاذة <small id="irrN"></small></h2><button class="ib x" type="button" id="irrClose">✕ إغلاق</button></div>
+  <div class="ibody">
+    <div>
+      <textarea id="irrIn" placeholder="يبقى = bleiben, blieb, ist geblieben,&#10;يستعير = leihen, lieh, hat geliehen,"></textarea>
+      <p class="note">الصق الأفعال، سطر لكل فعل: المعنى بالعربي + الصيغ التلاتة (المصدر، الماضي، التام). ينفع العربي قبل أو بعد، والفاصلة العادية. مثال: <b dir="ltr">يبقى, bleiben, blieb, ist geblieben,</b></p>
+      <div class="row"><button class="ib p" type="button" id="irrAdd">➕ ضيف</button><label class="ib">📄 استيراد ملف txt<input type="file" id="irrFile" accept=".txt,text/plain" hidden></label><button class="ib" type="button" id="irrCopy">📋 نسخ الكل</button><button class="ib r" type="button" id="irrClear">🗑 مسح الكل</button></div>
+    </div>
+    <div class="row" style="background:#fff;border-radius:12px;padding:8px">
+      <button class="ib g" type="button" id="irrAll">🔁 تكرار الكل</button><button class="ib p" type="button" id="irrSel">▶ المحدد</button><button class="ib" type="button" id="irrPick">☑ تحديد الكل</button>
+      <label class="note">كل فعل × <input type="number" id="irrRep" min="1" max="10" value="1" style="width:56px"></label>
+      <label class="note">فاصل <input type="number" id="irrGap" min="0" max="5" step="0.5" value="1" style="width:56px"> ث</label>
+      <label class="note"><input type="checkbox" id="irrAr"> انطق العربي</label>
+    </div>
+    <div class="row"><input type="search" id="irrQ" placeholder="ابحث…" style="flex:1"><button class="ib" type="button" id="irrPinF">📍 اللي عليها دبوس</button></div>
+    <div id="irrList" class="ibody" style="padding:0;overflow:visible"></div>
+  </div>
+  <div id="irrM" hidden><div class="box"></div></div>
+</div>
+<script>
+(() => {
+const $=id=>document.getElementById(id);
+const KEY='talk.irregular.v1', COLORS=['#dc2626','#ea580c','#16a34a','#2563eb','#9333ea','#db2777'];
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let D={verbs:[],rep:1,gap:1,ar:false};
+try{ const j=JSON.parse(localStorage.getItem(KEY)||'null'); if (j&&Array.isArray(j.verbs)) D=Object.assign(D,j); }catch(e){}
+const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(D)); }catch(e){} };
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let RUN=0, SEL=new Set(), onlyPin=false, playing=null;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+function parseLines(text){
+  const out=[];
+  for (let l of String(text).split(/\r?\n/)){
+    l=l.trim(); if (!l) continue;
+    const arM=l.match(/[\u0600-\u06FF][\u0600-\u06FF\u064B-\u065F\s،؛\/()\-ـ«»]*/g)||[];
+    const ar=arM.map(s=>s.trim().replace(/[\s،؛\-]+$/,'')).filter(Boolean).join(' / ');
+    let lat=l.replace(/[\u0600-\u06FF][\u0600-\u06FF\u064B-\u065F\s،؛\/()\-ـ«»]*/g,' ').replace(/[=:|·•–—]/g,',');
+    const parts=lat.split(/[,;\t]+/).map(s=>s.trim().replace(/^["'(]+|["')]+$/g,'').replace(/\s+/g,' ')).filter(s=>/\p{L}/u.test(s));
+    if (parts.length<3) continue;
+    out.push({inf:parts[0],pret:parts[1],perf:parts[2],ar});
+  }
+  return out;
+}
+function addText(text){
+  const list=parseLines(text); let n=0,u=0;
+  for (const x of list){
+    const k=x.inf.toLowerCase(); const old=D.verbs.find(v=>v.inf.toLowerCase()===k);
+    if (old){ old.pret=x.pret; old.perf=x.perf; if (x.ar) old.ar=x.ar; u++; }
+    else { D.verbs.push({id:uid(),inf:x.inf,pret:x.pret,perf:x.perf,ar:x.ar}); n++; }
+  }
+  save(); render(); return {n,u,total:list.length};
+}
+const vis=()=>{ const q=$('irrQ').value.trim().toLowerCase(); return D.verbs.filter(v=>(!q||(v.inf+' '+v.pret+' '+v.perf+' '+(v.ar||'')).toLowerCase().includes(q))&&(!onlyPin||v.pin)); };
+const spoken=v=>`${v.inf}, ${v.pret}, ${v.perf}`;
+function render(){
+  $('irrN').textContent=D.verbs.length?`(${D.verbs.length})`:'';
+  $('irrRep').value=D.rep; $('irrGap').value=D.gap; $('irrAr').checked=!!D.ar;
+  const l=vis();
+  $('irrList').innerHTML=l.length?l.map(v=>`<div class="vc${playing===v.id?' play':''}" data-id="${v.id}"${v.c?` style="--vc:${v.c};--vt:${v.c}"`:''}>
+    <div class="vf"><i>${esc(v.inf)}</i><s>·</s><i>${esc(v.pret)}</i><s>·</s><i>${esc(v.perf)}</i></div>
+    ${v.ar?`<div class="va">${esc(v.ar)}</div>`:''}
+    ${v.pin?`<div class="vn" style="--pc:${v.pin.c}" dir="auto">${v.pin.t?esc(v.pin.t):'📍'}</div>`:''}
+    <div class="vb"><label class="ib"><input type="checkbox" data-a="sel"${SEL.has(v.id)?' checked':''}> تحديد</label><button class="ib g" data-a="say" type="button">🔊 انطق</button><button class="ib" data-a="color" type="button">🎨 لون</button><button class="ib" data-a="pin" type="button">${v.pin?'📍 تعديل الدبوس':'📍 دبوس'}</button><button class="ib" data-a="edit" type="button">✎</button><button class="ib r" data-a="del" type="button">✕</button></div>
+  </div>`).join(''):`<p class="note">${D.verbs.length?'مافيش نتايج.':'الصق الأفعال فوق ودوس «ضيف».'}</p>`;
+}
+function stopAll(){ RUN++; playing=null; try{ speechSynthesis.cancel(); }catch(e){} $('irrAll').textContent='🔁 تكرار الكل'; $('irrSel').textContent='▶ المحدد'; $('irrAll').classList.remove('r'); $('irrSel').classList.remove('r'); document.querySelectorAll('#irr .vc.play').forEach(e=>e.classList.remove('play')); }
+async function sayVerb(v,id){
+  playing=v.id; const el=document.querySelector(`#irr .vc[data-id="${v.id}"]`);
+  document.querySelectorAll('#irr .vc.play').forEach(e=>e.classList.remove('play')); if (el){ el.classList.add('play'); el.scrollIntoView({block:'center',behavior:'smooth'}); }
+  for (let r=0;r<D.rep;r++){
+    if (RUN!==id) return; await window.speak(spoken(v),'de-DE'); if (RUN!==id) return;
+    if (r<D.rep-1) await sleep(D.gap*1000);
+  }
+  if (D.ar && v.ar && RUN===id){ await sleep(300); if (RUN===id) await window.speak(v.ar,'ar-SA'); }
+}
+async function playList(list,loop,btn,label){
+  if (btn.classList.contains('r')){ stopAll(); return; }
+  if (!list.length){ alert('مافيش أفعال.'); return; }
+  stopAll(); const id=++RUN; btn.textContent='⏹ إيقاف'; btn.classList.add('r');
+  try{ do{ for (const v of list){ if (RUN!==id) return; await sayVerb(v,id); if (RUN!==id) return; await sleep(D.gap*1000); } }while(loop&&RUN===id); }
+  finally{ if (RUN===id){ stopAll(); } }
+}
+function modal(html,wire){ const m=$('irrM'); m.querySelector('.box').innerHTML=html; m.hidden=false; wire(m.querySelector('.box'),()=>{ m.hidden=true; }); }
+const sw=sel=>`<div class="sw">${COLORS.map(c=>`<button type="button" data-c="${c}" style="background:${c}" class="${c===sel?'on':''}"></button>`).join('')}</div>`;
+function colorModal(v){
+  modal(`<b>🎨 لون الفعل</b>${sw(v.c)}<div class="row"><button class="ib" data-n="1" type="button">من غير لون</button><button class="ib" data-x="1" type="button">إلغاء</button></div>`,(b,close)=>{
+    b.onclick=e=>{ const x=e.target.closest('button'); if(!x) return; if (x.dataset.c) v.c=x.dataset.c; else if (x.dataset.n) delete v.c; close(); save(); render(); };
+  });
+}
+function pinModal(v){
+  let c=v.pin?v.pin.c:COLORS[0];
+  modal(`<b>📍 دبوس وملاحظة</b><textarea rows="4" placeholder="اكتب ملاحظتك…"></textarea>${sw(c)}<div class="row"><button class="ib p" data-k="ok" type="button">حفظ</button>${v.pin?'<button class="ib r" data-k="del" type="button">شيل الدبوس</button>':''}<button class="ib" data-k="no" type="button">إلغاء</button></div>`,(b,close)=>{
+    const t=b.querySelector('textarea'); t.value=v.pin?v.pin.t:''; t.focus();
+    b.onclick=e=>{ const x=e.target.closest('button'); if(!x) return;
+      if (x.dataset.c){ c=x.dataset.c; b.querySelectorAll('[data-c]').forEach(s=>s.classList.toggle('on',s===x)); return; }
+      if (x.dataset.k==='ok') v.pin={t:t.value.trim(),c}; else if (x.dataset.k==='del') delete v.pin;
+      close(); save(); render(); };
+  });
+}
+function editModal(v){
+  modal(`<b>✎ تعديل</b><input type="text" data-f="inf" dir="ltr"><input type="text" data-f="pret" dir="ltr"><input type="text" data-f="perf" dir="ltr"><input type="text" data-f="ar" placeholder="المعنى بالعربي"><div class="row"><button class="ib p" data-k="ok" type="button">حفظ</button><button class="ib" data-k="no" type="button">إلغاء</button></div>`,(b,close)=>{
+    b.querySelectorAll('[data-f]').forEach(i=>i.value=v[i.dataset.f]||'');
+    b.onclick=e=>{ const x=e.target.closest('button'); if(!x) return; if (x.dataset.k==='ok'){ b.querySelectorAll('[data-f]').forEach(i=>{ const val=i.value.trim(); if (i.dataset.f==='ar'||val) v[i.dataset.f]=val; }); save(); } close(); render(); };
+  });
+}
+$('irrList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]'); if(!b) return; const v=D.verbs.find(x=>x.id===b.closest('.vc').dataset.id); if(!v) return; const a=b.dataset.a;
+  if (a==='sel'){ b.checked?SEL.add(v.id):SEL.delete(v.id); }
+  else if (a==='say'){ stopAll(); const id=++RUN; sayVerb(v,id).finally(()=>{ if (RUN===id){ playing=null; document.querySelectorAll('#irr .vc.play').forEach(x=>x.classList.remove('play')); } }); }
+  else if (a==='color') colorModal(v);
+  else if (a==='pin') pinModal(v);
+  else if (a==='edit') editModal(v);
+  else if (a==='del'){ if (confirm('تمسح «'+v.inf+'»؟')){ D.verbs=D.verbs.filter(x=>x!==v); SEL.delete(v.id); save(); render(); } }
+});
+$('irrAdd').onclick=()=>{ const r=addText($('irrIn').value); if (!r.total){ alert('مش قادر أقرأ الأفعال. الشكل: يبقى, bleiben, blieb, ist geblieben,'); return; } $('irrIn').value=''; alert(`اتضاف ${r.n} فعل جديد${r.u?` وتحدّث ${r.u}`:''}`); };
+$('irrFile').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; const r=addText(await f.text()); alert(r.total?`اتضاف ${r.n} فعل جديد${r.u?` وتحدّث ${r.u}`:''}`:'الملف مافيهوش أفعال بالشكل المطلوب.'); e.target.value=''; };
+$('irrAll').onclick=()=>playList(vis(),true,$('irrAll'));
+$('irrSel').onclick=()=>playList(vis().filter(v=>SEL.has(v.id)),false,$('irrSel'));
+$('irrPick').onclick=()=>{ const l=vis(); if (l.every(v=>SEL.has(v.id))) l.forEach(v=>SEL.delete(v.id)); else l.forEach(v=>SEL.add(v.id)); render(); };
+$('irrCopy').onclick=async()=>{ const t=D.verbs.map(v=>`${v.ar?v.ar+' = ':''}${v.inf}, ${v.pret}, ${v.perf},`).join('\n'); try{ await navigator.clipboard.writeText(t); alert('اتنسخ ✓'); }catch(e){ $('irrIn').value=t; $('irrIn').select(); } };
+$('irrClear').onclick=()=>{ if (D.verbs.length && confirm('تمسح كل الأفعال؟')){ stopAll(); D.verbs=[]; SEL.clear(); save(); render(); } };
+$('irrQ').oninput=render;
+$('irrPinF').onclick=()=>{ onlyPin=!onlyPin; $('irrPinF').classList.toggle('on',onlyPin); render(); };
+$('irrRep').onchange=()=>{ D.rep=Math.max(1,Math.min(10,parseInt($('irrRep').value)||1)); save(); };
+$('irrGap').onchange=()=>{ D.gap=Math.max(0,Math.min(5,parseFloat($('irrGap').value)||0)); save(); };
+$('irrAr').onchange=()=>{ D.ar=$('irrAr').checked; save(); };
+$('irrClose').onclick=()=>{ stopAll(); $('irr').hidden=true; };
+$('irrM').addEventListener('click',e=>{ if (e.target===$('irrM')) $('irrM').hidden=true; });
+window.openIrregular=()=>{ $('irr').hidden=false; render(); };
+window.__irr={addText,D:()=>D};
+})();
+</script>
+
 </body>
 </html>
