@@ -371,6 +371,22 @@ kbd{font-family:var(--f-mono);font-size:.74rem;padding:1px 6px;border:1px solid 
 .w.tap2{background:rgba(111,211,154,.15);box-shadow:0 0 0 1px rgba(111,211,154,.6)}
 .reps .rrep{font-size:.66rem}
 
+.ib svg,.rpin svg{width:13px;height:17px;vertical-align:-3px}
+.rpin{border:0;background:none;cursor:pointer;padding:0 6px;line-height:1}
+.xrow{display:flex;flex-wrap:wrap;gap:6px;direction:rtl}
+.pnote{border-inline-start:4px solid var(--pc);background:var(--surface-2);border-radius:6px;padding:5px 9px;font-size:.85rem;white-space:pre-wrap;text-align:start;overflow-wrap:anywhere;margin:4px 0}
+#curPin{margin-inline-start:auto}
+.subcard .pnote{background:rgba(255,255,255,.12);color:#fff}
+.wde.tc em,.cw{color:inherit}
+.swatches{display:flex;flex-wrap:wrap;gap:10px}
+.swatches button{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);cursor:pointer;background:var(--c,var(--surface))}
+.swatches button.on{outline:3px solid var(--accent);outline-offset:2px}
+.cwords{display:flex;flex-wrap:wrap;gap:8px;direction:ltr;font-size:1.15rem}
+.cwords button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px;cursor:pointer}
+.cj h4{margin:12px 0 4px;color:var(--accent)}
+.cjr{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
+.cjr .d{direction:ltr;text-align:left;font-family:var(--f-de)}
+
 /* ---- projects, word bank, speed ---- */
 .topbtns{flex-wrap:wrap}
 .pn{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -480,9 +496,10 @@ kbd{font-family:var(--f-mono);font-size:.74rem;padding:1px 6px;border:1px solid 
         </div>
       </div>
       <div class="subcard" aria-live="polite">
-        <div class="submeta"><span class="n" id="curN">#1</span><span id="curTc">00:00:00.000 → 00:00:00.000</span><span id="curDur"></span></div>
+        <div class="submeta"><span class="n" id="curN">#1</span><span id="curTc">00:00:00.000 → 00:00:00.000</span><span id="curDur"></span><button type="button" class="ib" id="curPin">دبوس</button></div>
         <p class="cur-de" id="curDe" lang="de" dir="ltr"></p>
         <p class="cur-ar" id="curAr" lang="ar"></p>
+        <div id="curNote"></div>
         <div class="bar" id="bar"><i id="barI"></i></div>
         <div class="status" id="status"><span class="dot"></span><span id="statusT">جاهز</span><span class="spacer"></span><button type="button" class="addword" id="addWord" hidden></button><span class="tiphint">اضغط على أي كلمة لتسمعها</span></div>
       </div>
@@ -504,6 +521,7 @@ kbd{font-family:var(--f-mono);font-size:.74rem;padding:1px 6px;border:1px solid 
         <div class="stepper"><span class="ql">الألماني</span><button type="button" class="sb" data-for="defDe" data-d="-1" aria-label="أقل">−</button><input type="number" id="defDe" min="0" max="20" value="5" aria-label="عدد مرات الألماني"><button type="button" class="sb" data-for="defDe" data-d="1" aria-label="أكثر">+</button><span class="qx">مرات</span></div>
         <div class="stepper"><span class="ql">العربي</span><button type="button" class="sb" data-for="defAr" data-d="-1" aria-label="أقل">−</button><input type="number" id="defAr" min="0" max="20" value="5" aria-label="عدد مرات العربي"><button type="button" class="sb" data-for="defAr" data-d="1" aria-label="أكثر">+</button><span class="qx">مرات</span></div>
         <label class="toggle"><input type="checkbox" id="auto" checked>يكمّل للجملة اللي بعدها</label>
+        <label class="toggle"><input type="checkbox" id="fill" checked>شغّل الفيلم كامل (حتى اللي من غير ترجمة)</label>
       </div>
     </section>
 
@@ -517,6 +535,7 @@ kbd{font-family:var(--f-mono);font-size:.74rem;padding:1px 6px;border:1px solid 
             <span class="range">من <input type="number" id="rFrom" min="1" value="1"> إلى <input type="number" id="rTo" min="1" value="1"></span>
             <label class="toggle"><input type="checkbox" id="loop">كرّر النطاق</label>
             <label class="toggle"><input type="checkbox" id="onlyStar">★ المميزة بس</label>
+            <label class="toggle"><input type="checkbox" id="onlyPin">📍 اللي عليها دبوس</label>
           </div>
         </div>
         <div class="list" id="list"></div>
@@ -591,7 +610,7 @@ kbd{font-family:var(--f-mono);font-size:.74rem;padding:1px 6px;border:1px solid 
 <div class="sheet" id="wordSheet" dir="rtl" hidden><div class="panel wide" role="dialog" aria-modal="true" aria-label="بنك الكلمات">
   <div class="dhead"><h2>📚 بنك الكلمات <small id="wCount"></small></h2><button class="xbtn" type="button" data-close aria-label="إغلاق">✕</button></div>
   <div class="pbody">
-    <div class="tools noprint"><button type="button" class="btn primary" id="wExtract">استخرج الكلمات من الترجمة</button><button type="button" class="btn" id="wAI">✨ بالذكاء الاصطناعي</button><button type="button" class="btn" id="wAdd">＋ كلمة</button><button type="button" class="btn" id="wSel" aria-pressed="false">☑ تحديد ومسح</button><button type="button" class="btn" id="wTrash">🗑 المحذوفة <b id="wTrashN">0</b></button><button type="button" class="btn" id="wCsv">تصدير Excel (CSV)</button><button type="button" class="btn" id="wPrint">طباعة / PDF</button></div>
+    <div class="tools noprint"><button type="button" class="btn primary" id="wExtract">استخرج الكلمات من الترجمة</button><label class="toggle"><input type="checkbox" id="wAll" checked>كل الكلمات (حتى الضمائر والحروف والأسماء)</label><button type="button" class="btn" id="wConj">📖 لصق تصريفات الأفعال</button><button type="button" class="btn" id="wAI">✨ بالذكاء الاصطناعي</button><button type="button" class="btn" id="wAdd">＋ كلمة</button><button type="button" class="btn" id="wSel" aria-pressed="false">☑ تحديد ومسح</button><button type="button" class="btn" id="wTrash">🗑 المحذوفة <b id="wTrashN">0</b></button><button type="button" class="btn" id="wCsv">تصدير Excel (CSV)</button><button type="button" class="btn" id="wPrint">طباعة / PDF</button></div>
     <div class="aibox noprint" id="aiBox" hidden>
       <p class="note">أدق طريقة، خصوصًا للأفعال المنفصلة والمعنى حسب السياق: ١) انسخ الطلب ٢) الصقه في Claude أو ChatGPT ٣) الصق الرد هنا ودوس «ضيف الكلمات».</p>
       <div class="tools"><select id="aiPart" class="inp grow"></select><button type="button" class="btn" id="aiCopy">انسخ الطلب</button></div>
@@ -674,7 +693,7 @@ const store = {
   get(k,d){ try{ const v = localStorage.getItem(k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 };
-const SETTING_IDS = ['defDe','defAr','order','shadow','gap','engine','deSrc','rate','padB','padA','offset','arOffset','speed','showDe','showAr','mirror','merge','auto','loop'];
+const SETTING_IDS = ['defDe','defAr','order','shadow','gap','engine','deSrc','rate','padB','padA','offset','arOffset','speed','showDe','showAr','mirror','merge','auto','loop','fill'];
 function loadSettings(){
   const s = store.get('shadow2.settings', {});
   for (const id of SETTING_IDS){ if (s[id]===undefined) continue; const el=$(id); if (el.type==='checkbox') el.checked=s[id]; else el.value=s[id]; }
@@ -717,15 +736,22 @@ function parseASS(text){
 function parseSubs(text){
   text = text.replace(/^﻿/,'').replace(/\r\n?/g,'\n');
   if (/^\s*\[script info\]/im.test(text) || /^\[events\]/im.test(text)) return parseASS(text);
-  const out=[];
-  for (const block of text.split(/\n[ \t]*\n/)){
-    const lines=block.split('\n'); const ti=lines.findIndex(l=>l.includes('-->'));
-    if (ti<0) continue;
-    const m=lines[ti].match(/([\d:.,]+)\s*-->\s*([\d:.,]+)/); if(!m) continue;
-    const start=parseTime(m[1]), end=parseTime(m[2]);
-    const tx=clean(lines.slice(ti+1).join(' '));
+  const out=[], lines=text.split('\n'), T=/([\d:.,]+)\s*-->\s*([\d:.,]+)/, vtt=/^WEBVTT/.test(text);
+  const marks=[]; lines.forEach((l,i)=>{ if (T.test(l)) marks.push(i); });
+  marks.forEach((ti,n) => {
+    const next = n+1<marks.length ? marks[n+1] : lines.length;
+    let body=lines.slice(ti+1,next).map(l=>l.trim());
+    const trim=()=>{ while (body.length && !body[body.length-1]) body.pop(); };
+    if (next<lines.length){
+      if (vtt && body.length>1 && body[body.length-1] && !body[body.length-2]) body.pop();
+      trim(); if (body.length && /^\d+$/.test(body[body.length-1])) body.pop();
+    }
+    trim();
+    const cut=body.findIndex((l,i)=>i && !body[i-1] && /^(NOTE|STYLE|REGION)\b/.test(l)); if (vtt && cut>0) body=body.slice(0,cut);
+    const m=lines[ti].match(T), start=parseTime(m[1]), end=parseTime(m[2]);
+    const tx=clean(body.filter(Boolean).join(' '));
     if (tx && !isNaN(start) && !isNaN(end)) out.push({start,end,text:tx});
-  }
+  });
   return out.sort((a,b)=>a.start-b.start);
 }
 async function readText(file, fallback){
@@ -805,8 +831,8 @@ function renderList(){
     const inp = (k, lbl, d) => `<label class="rrep"><input type="number" min="0" max="20" id="rep-${k}-${i}" class="${r[k]!==undefined?'set':''}" value="${r[k]!==undefined?r[k]:''}" placeholder="${d}" aria-label="${lbl} الجملة ${i+1}">${lbl}</label>`;
     return `<div class="row${i===S.cur?' active':''}${rr.de+rr.ar===0?' skip':''}" data-i="${i}">
       <button class="rplay" data-act="play" aria-label="شغّل الجملة ${i+1}">${ICON_PLAY}</button>
-      <div class="rmain"><div class="rmeta"><span class="idx">#${i+1}</span><span dir="ltr">${fmt(it.start)} → ${fmt(it.end)}</span><span>${(it.end-it.start).toFixed(1)} ث</span><button type="button" class="star${isStar(i)?' on':''}" data-act="star" aria-pressed="${isStar(i)}" aria-label="تمييز الجملة ${i+1}">${isStar(i)?'★':'☆'}</button><button type="button" class="sv${sentIdx(i)?' on':''}" data-act="sent" aria-pressed="${!!sentIdx(i)}" aria-label="احفظ الجملة ${i+1} في بنك الجمل" title="احفظ في بنك الجمل">${sentIdx(i)?'💬✓':'💬'}</button></div>
-      ${it.de?`<p class="rde" lang="de" dir="ltr">${esc(it.de)}</p>`:''}${it.ar?`<p class="rar">${esc(it.ar)}</p>`:''}</div>
+      <div class="rmain"><div class="rmeta"><span class="idx">#${i+1}</span><span dir="ltr">${fmt(it.start)} → ${fmt(it.end)}</span><span>${(it.end-it.start).toFixed(1)} ث</span><button type="button" class="rpin" data-act="pin" aria-label="دبوس">${pinSvg(pinOf(i))}</button><button type="button" class="star${isStar(i)?' on':''}" data-act="star" aria-pressed="${isStar(i)}" aria-label="تمييز الجملة ${i+1}">${isStar(i)?'★':'☆'}</button><button type="button" class="sv${sentIdx(i)?' on':''}" data-act="sent" aria-pressed="${!!sentIdx(i)}" aria-label="احفظ الجملة ${i+1} في بنك الجمل" title="احفظ في بنك الجمل">${sentIdx(i)?'💬✓':'💬'}</button></div>
+      ${it.de?`<p class="rde" lang="de" dir="ltr">${esc(it.de)}</p>`:''}${it.ar?`<p class="rar">${esc(it.ar)}</p>`:''}${pinNote(pinOf(i))}</div>
       <div class="reps">${inp('de','ألماني',dDe)}${inp('ar','عربي',dAr)}</div>
     </div>`;
   }).join('');
@@ -822,7 +848,7 @@ function applySearch(){
   const q=$('search').value.trim().toLowerCase();
   for (const row of $('list').querySelectorAll('.row')){
     const it=S.items[+row.dataset.i];
-    row.hidden = (!!q && !(it.de.toLowerCase().includes(q) || it.ar.includes(q))) || ($('onlyStar').checked && !isStar(+row.dataset.i));
+    row.hidden = (!!q && !(it.de.toLowerCase().includes(q) || it.ar.includes(q))) || ($('onlyStar').checked && !isStar(+row.dataset.i)) || ($('onlyPin').checked && !pinOf(+row.dataset.i));
   }
 }
 $('list').addEventListener('click', e => {
@@ -830,6 +856,7 @@ $('list').addEventListener('click', e => {
   const row=e.target.closest('.row'); if(!row) return;
   const i=+row.dataset.i;
   if (e.target.closest('[data-act="star"]')) { toggleStar(i); return; }
+  if (e.target.closest('[data-act="pin"]')) { pinItem(i); return; }
   if (e.target.closest('[data-act="sent"]')) { addSentence(i); return; }
   if (e.target.closest('[data-act="play"]')) { playFrom(i); return; }
   stop(); setCur(i, false);
@@ -850,6 +877,7 @@ $('search').addEventListener('input', applySearch);
 function setCur(i, scroll=true){ S.cur = Math.max(0, Math.min(S.items.length-1, i)); $('addWord').hidden=true; showCur(); markActive(scroll); dirty(1200); }
 function showCur(){
   const it=S.items[S.cur];
+  showCurPin();
   if (!it){ $('curDe').textContent=''; $('curAr').textContent=''; $('curN').textContent=''; $('curTc').textContent=''; $('curDur').textContent=''; return; }
   $('curN').textContent = `#${S.cur+1} / ${S.items.length}`;
   $('curTc').textContent = fmt(it.start) + ' → ' + fmt(it.end); $('curTc').dir='ltr';
@@ -1098,12 +1126,16 @@ async function playFrom(i){
   if (window.speechSynthesis) speechSynthesis.getVoices();
   try {
     const from=Math.max(0,(+$('rFrom').value||1)-1), to=Math.min(S.items.length-1,(+$('rTo').value||S.items.length)-1);
-    let k=i, skipped=0;
+    let k=i, skipped=0, last=-1;
     while (true){
       if (k>to || k>=S.items.length){ if ($('loop').checked && $('auto').checked){ k=from; } else break; }
+      const rr=repsOf(k), will = rr.de+rr.ar>0 && (!$('onlyStar').checked || isStar(k));
+      if (will && useFilm() && $('fill').checked && last>=0 && last===k-1){
+        const from_=S.items[last].end+offset()+(+$('padA').value||0)/1000, to_=S.items[k].start+offset()-(+$('padB').value||0)/1000;
+        if (to_-from_>1){ status('جزء من غير ترجمة…', 'live'); await playClip(from_, to_, id); check(id); }
+      }
       setCur(k);
-      const rr=repsOf(k);
-      if (rr.de+rr.ar>0 && (!$('onlyStar').checked || isStar(k))){ skipped=0; await playOne(k, id); if (P){ P.done[itemKey(S.items[k])]=1; dirty(); } await sleep(Math.max(0,+$('gap').value||0), id); }
+      if (will){ last=k; skipped=0; await playOne(k, id); if (P){ P.done[itemKey(S.items[k])]=1; dirty(); } await sleep(Math.max(0,+$('gap').value||0), id); }
       else if (++skipped > S.items.length) break;
       check(id);
       if (!$('auto').checked && (!$('onlyStar').checked || isStar(k))) break;
@@ -1403,7 +1435,7 @@ async function doLoadSub(file, lang){
   if (fresh || P.name==='مشروع جديد'){ P.name=baseName(file.name); setName(); }
   if (lang==='ar'){ S.arRaw=cues; S.arName=file.name; setSlot('slotAr','vAr',file.name, cues.length+' سطر'); }
   else {
-    if (P.deName && P.deName!==file.name){ P.reps={m:{},r:{}}; P.stars={}; P.done={}; }
+    if (P.deName && P.deName!==file.name){ P.reps={m:{},r:{}}; P.stars={}; P.done={}; P.pins={}; }
     S.deRaw=cues; S.deName=file.name; S.cur=0; setSlot('slotDe','vDe',file.name, cues.length+' سطر');
     for (const m of ['m','r']){ const old=store.get('shadow2.reps.'+file.name+'|'+m, null); if (old && !Object.keys(P.reps[m]).length) P.reps[m]=old; }
   }
@@ -1592,7 +1624,7 @@ function tokenize(){
     for (const clause of (it.de||'').split(/(?<=[.!?…])\s+|[,;:„“"()–—]+/)){
       const toks = clause.match(/\p{L}+(?:-\p{L}+)*/gu) || [];
       toks.forEach((w,j) => {
-        if (w.length<2 || STOP.has(w.toLowerCase())) return;
+        if (w.length<2 || (!$('wAll').checked && STOP.has(w.toLowerCase()))) return;
         const cap = w[0]!==w[0].toLowerCase(), initial = j===0;
         const key = initial && cap ? '^'+w : w;
         let o=map.get(key); if (!o) map.set(key, o={w,cap,initial,count:0,ex:{t:it.start,text:it.de,ar:it.ar}});
@@ -1737,7 +1769,9 @@ async function extractWords(){
     for (const o of toks){
       let e=lookup(o);
       const sv = sepVerb.get(o.w+'|'+o.ex.t); if (sv && e && e.pos==='verb') e={...sv.e, forms:sv.e.forms||'فعل منفصل'};
-      if (e && (e.pos==='name' || e.pos==='func')) continue;
+      const plain = !e || e.pos==='name' || e.pos==='func' || e.pos==='unk';
+      if ($('wAll').checked){ const lw=o.w.toLowerCase(); if ((STOP.has(lw) && plain) || (e && (e.pos==='name'||e.pos==='func'))) e={lemma: STOP.has(lw)||!o.cap ? lw : o.w, pos:'other'}; }
+      else if (e && (e.pos==='name' || e.pos==='func')) continue;
       if (!e) e={lemma: o.cap&&!o.initial ? o.w : o.w.toLowerCase(), pos:'unk'};
       const k=wkey(e); const f=found.get(k);
       if (f) f.count+=o.count; else found.set(k,{e,count:o.count,ex:o.ex});
@@ -1816,7 +1850,7 @@ const verbSort = g => g.slice().sort((a,b)=>VB.ORDER.indexOf(vk(a))-VB.ORDER.ind
 const VF={vsep:'sep',vins:'insep',vvar:'var'};
 function visibleWords(){
   const q=$('wSearch').value.trim().toLowerCase(), sort=$('wSort').value;
-  const l=S.words.filter(w => (WB.filter==='all' || (WB.filter==='diff'?!!w.diff:VF[WB.filter]?(groupOf(w)==='verb' && vk(w)===VF[WB.filter]):WB.filter==='noun'?w.pos==='noun':groupOf(w)===WB.filter))
+  const l=S.words.filter(w => (WB.filter==='all' || (WB.filter==='diff'?!!w.diff:WB.filter==='pin'?!!w.pin:VF[WB.filter]?(groupOf(w)==='verb' && vk(w)===VF[WB.filter]):WB.filter==='noun'?w.pos==='noun':groupOf(w)===WB.filter))
     && !($('wHide').checked && w.known) && (!q || (w.lemma+' '+w.plural+' '+w.en+' '+w.ar).toLowerCase().includes(q)));
   if (sort==='abc' || sort==='art' || sort==='pl') l.sort(abc);
   else if (sort==='freq') l.sort((a,b)=>b.count-a.count||abc(a,b));
@@ -1826,12 +1860,14 @@ function visibleWords(){
 function wcard(w){
   const quiz=$('wQuiz').checked && !WB.shown.has(w.id);
   return `<article class="wc g-${groupOf(w)}${w.hl?' hl-'+w.hl:''}${w.known?' known':''}${WB.sel?' selmode'+(WB.sel.has(w.id)?' sel':''):''}" data-id="${w.id}"${WB.sel?` tabindex="0" role="checkbox" aria-checked="${WB.sel.has(w.id)}"`:''}>
-   <div class="wtop" dir="ltr"><span class="wde" lang="de">${w.art?`<em>${w.art}</em> `:''}${esc(w.lemma)}${w.diff?' 📌':''}</span>
+   <div class="wtop" dir="ltr"><span class="wde${w.tc?' tc':''}"${w.tc?` style="color:${w.tc}"`:''} lang="de">${w.art?`<em>${w.art}</em> `:''}${esc(w.lemma)}${w.diff?' 📌':''}</span>
      <button type="button" class="ib" data-a="say" title="اسمع" aria-label="اسمع">🔊</button></div>
    ${w.pos==='noun'?`<div class="wpl" dir="ltr">Pl. <span class="ed" data-a="inline" data-k="plural" tabindex="0">${!w.plural?'؟':w.plural==='—'||w.plural==='جمع فقط'?esc(w.plural):'die '+esc(w.plural)}</span></div>`:''}
    ${w.forms?`<div class="wpl" dir="auto">${esc(w.forms)}</div>`:''}
    <div class="wtr${quiz?' hide':''}" data-a="reveal"><div dir="ltr" class="wen"><span class="ed" data-a="inline" data-k="en" tabindex="0">${esc(w.en||'＋ English')}</span></div><div class="war"><span class="ed" data-a="inline" data-k="ar" tabindex="0">${esc(w.ar||'＋ عربي')}</span></div>${egDiv(w.lemma,w.ar)}</div>
    ${w.ex?`<button type="button" class="wex" data-a="jump" dir="ltr" lang="de" title="روح للجملة">${esc(w.ex.text)}</button>`:''}
+   ${pinNote(w.pin)}
+   <div class="xrow"><button type="button" class="ib" data-a="pin">${pinSvg(w.pin)} دبوس</button><button type="button" class="ib" data-a="color">🎨 لون</button>${w.pos==='verb'?`<button type="button" class="ib" data-a="conj">📖 التصريف${w.conj?' ✓':''}</button>`:''}</div>
    <div class="wfoot"><span>${POS_AR[w.pos]||''}${w.count>1?` · ×${w.count}`:''}</span><span class="spacer"></span>
      <button type="button" class="ib${w.known?' on':''}" data-a="known" aria-pressed="${!!w.known}">✓ حفظتها</button>
      <button type="button" class="ib" data-a="edit">تعديل</button><button type="button" class="ib" data-a="del" aria-label="مسح">✕</button></div>
@@ -1843,9 +1879,9 @@ function renderWords(){
   $('wTrashN').textContent=trash().length; renderBin();
   $('wBulk').hidden=!WB.sel; $('wSel').setAttribute('aria-pressed', !!WB.sel);
   if (WB.sel) $('wSelN').textContent=`محدد: ${WB.sel.size}`;
-  const c={all:S.words.length,diff:0,noun:0,der:0,die:0,das:0,verb:0,vsep:0,vins:0,vvar:0,rest:0,unk:0};
+  const c={all:S.words.length,pin:S.words.filter(w=>w.pin).length,diff:0,noun:0,der:0,die:0,das:0,verb:0,vsep:0,vins:0,vvar:0,rest:0,unk:0};
   for (const w of S.words){ const g=groupOf(w); c[g]++; if (w.diff) c.diff++; if (w.pos==='noun') c.noun++; if (g==='verb'){ const k=vk(w); if (k==='sep') c.vsep++; else if (k==='insep') c.vins++; else if (k==='var') c.vvar++; } }
-  $('wChips').innerHTML=[['all','الكل'],['diff','📌 الاختلافات'],['noun','الأسماء'],['der','der'],['die','die'],['das','das'],['verb','الأفعال'],['vsep','↗ منفصلة'],['vins','🔗 متصلة'],['vvar','↔ حسب المعنى'],['rest','صفات وغيرها'],['unk','غير محدد']]
+  $('wChips').innerHTML=[['all','الكل'],['diff','📌 الاختلافات'],['pin','📍 عليها دبوس'],['noun','الأسماء'],['der','der'],['die','die'],['das','das'],['verb','الأفعال'],['vsep','↗ منفصلة'],['vins','🔗 متصلة'],['vvar','↔ حسب المعنى'],['rest','صفات وغيرها'],['unk','غير محدد']]
     .map(([k,t])=>`<button type="button" class="chip c-${k}${WB.filter===k?' on':''}" data-f="${k}" aria-pressed="${WB.filter===k}">${t} <b>${c[k]}</b></button>`).join('');
   const known=S.words.filter(w=>w.known).length;
   $('wCount').textContent=S.words.length?`${S.words.length} كلمة · حفظت ${known}`:'';
@@ -1858,7 +1894,7 @@ function renderWords(){
   const section=(k,t)=>{ const g=of(k); return g.length?`<h3 class="gh g-${k}">${t} <b>${g.length}</b></h3><div class="wgrid">${(byPl&&['der','die','das'].includes(k))?plBlock(g):g.map(wcard).join('')}</div>`:''; };
   const arts=GROUPS.slice(0,3);
   /* der | die | das side by side, then verbs, then the rest */
-  const cols = (WB.filter==='all'||WB.filter==='noun'||WB.filter==='diff') && arts.some(([k])=>of(k).length)
+  const cols = (WB.filter==='all'||WB.filter==='noun'||WB.filter==='diff'||WB.filter==='pin') && arts.some(([k])=>of(k).length)
     ? `<div class="cols">${arts.map(([k,t])=>{ const g=of(k); return `<section class="col g-${k}" aria-label="${t}"><h3 class="gh">${t} <b>${g.length}</b></h3>${plBlock(g)||'<p class="none">مافيش كلمات</p>'}</section>`; }).join('')}</div>`
     : arts.map(([k,t])=>section(k,t)).join('');
   const keep = $('wList').querySelector('.cols')?.scrollLeft;
@@ -1898,6 +1934,9 @@ $('wList').addEventListener('click', async e => {
   else if (a==='reveal'){ if ($('wQuiz').checked){ WB.shown.has(w.id)?WB.shown.delete(w.id):WB.shown.add(w.id); b.classList.toggle('hide'); } }
   else if (a==='known'){ w.known=!w.known; dirty(); renderWords(); }
   else if (a==='edit') editWord(w);
+  else if (a==='pin') pinEdit(w.pin, p=>{ if (p) w.pin=p; else delete w.pin; dirty(0); renderWords(); });
+  else if (a==='color') colorWord(w);
+  else if (a==='conj') openConj(w);
   else if (a==='del') removeWords([w.id]);
   else if (a==='jump'){ const i=S.items.findIndex(x=>w.ex.t>=x.start-0.01 && w.ex.t<x.end); if (i>=0){ closeSheets(); setCur(i); playFrom(i); } }
 });
@@ -2069,7 +2108,7 @@ function importStarred(){
 const sabc = (a,b) => (a.de||a.ar).localeCompare(b.de||b.ar,'de');
 function visibleSents(){
   const q=$('sSearch').value.trim().toLowerCase(), sort=$('sSort').value;
-  const l=S.sents.filter(s => (SB.filter==='all' || (SB.filter==='known'?s.known:!s.known)) && !($('sHide').checked && s.known)
+  const l=S.sents.filter(s => (SB.filter==='all' || (SB.filter==='pin'?!!s.pin:SB.filter==='known'?s.known:!s.known)) && !($('sHide').checked && s.known)
     && (!q || (s.de+' '+s.en+' '+s.ar).toLowerCase().includes(q)));
   if (sort==='abc') l.sort(sabc);
   else if (sort==='new') l.sort((a,b)=>b.added-a.added);
@@ -2081,9 +2120,11 @@ function visibleSents(){
 function scard(s){
   const q=$('sQuiz').value, shown=SB.shown.has(s.id), hideTr=q==='tr'&&!shown, hideDe=q==='de'&&!shown;
   return `<article class="wc sc${s.hl?' hl-'+s.hl:''}${s.known?' known':''}${SB.sel?' selmode'+(SB.sel.has(s.id)?' sel':''):''}" data-id="${s.id}"${SB.sel?` tabindex="0" role="checkbox" aria-checked="${SB.sel.has(s.id)}"`:''}>
-   <div class="wtop" dir="ltr"><span class="sde${hideDe?' hide':''}" lang="de" data-a="reveal">${esc(s.de||'—')}</span>
+   <div class="wtop" dir="ltr"><span class="sde${hideDe?' hide':''}" lang="de" data-a="reveal">${s.de?colored(s):'—'}</span>
      <button type="button" class="ib" data-a="say" title="اسمع بالألماني" aria-label="اسمع بالألماني">🔊</button></div>
    <div class="wtr${hideTr?' hide':''}" data-a="reveal"><div dir="ltr" class="wen"><span class="ed" data-a="inline" data-k="en" tabindex="0">${esc(s.en||'＋ English')}</span></div><div class="war"><span class="ed" data-a="inline" data-k="ar" tabindex="0">${esc(s.ar||'＋ عربي')}</span> ${s.ar?'<button type="button" class="ib" data-a="sayar" aria-label="اسمع العربي">🔊</button>':''}</div>${egDiv('',s.ar)}</div>
+   ${pinNote(s.pin)}
+   <div class="xrow"><button type="button" class="ib" data-a="pin">${pinSvg(s.pin)} دبوس</button>${s.de?'<button type="button" class="ib" data-a="color">🎨 لون كلمة</button>':''}</div>
    <div class="wfoot">${s.t!=null?`<span dir="ltr">${fmt(s.t)}</span>`:''}<span class="spacer"></span>
      ${s.t!=null?'<button type="button" class="ib" data-a="jump" title="روح للجملة في الفيلم">▶ الفيلم</button>':''}
      <button type="button" class="ib${s.known?' on':''}" data-a="known" aria-pressed="${!!s.known}">✓ حفظتها</button>
@@ -2093,7 +2134,7 @@ function scard(s){
 function renderSents(){
   const n=S.sents.length, known=S.sents.filter(s=>s.known).length;
   $('sCount').textContent = n ? `${n} جملة · حفظت ${known}` : '';
-  $('sChips').innerHTML = [['all','الكل',n],['new','لسه',n-known],['known','حفظتها',known]].map(([k,t,c]) => `<button type="button" class="chip${SB.filter===k?' on':''}" data-f="${k}" aria-pressed="${SB.filter===k}">${t} <b>${c}</b></button>`).join('');
+  $('sChips').innerHTML = [['all','الكل',n],['new','لسه',n-known],['known','حفظتها',known],['pin','📍 عليها دبوس',S.sents.filter(s=>s.pin).length]].map(([k,t,c]) => `<button type="button" class="chip${SB.filter===k?' on':''}" data-f="${k}" aria-pressed="${SB.filter===k}">${t} <b>${c}</b></button>`).join('');
   if (SB.sel) $('sSelN').textContent = SB.sel.size ? `محدد ${SB.sel.size}` : 'دوس على الجمل عشان تحددها';
   $('sBulk').hidden=!SB.sel;
   const l=visibleSents();
@@ -2139,6 +2180,8 @@ $('sList').addEventListener('click', e => {
   else if (a==='reveal'){ if ($('sQuiz').value!=='none'){ SB.shown.has(s.id)?SB.shown.delete(s.id):SB.shown.add(s.id); renderSents(); } }
   else if (a==='known'){ s.known=!s.known; dirty(); renderSents(); }
   else if (a==='edit') editSent(s);
+  else if (a==='pin') pinEdit(s.pin, p=>{ if (p) s.pin=p; else delete s.pin; dirty(0); renderSents(); });
+  else if (a==='color') colorSent(s);
   else if (a==='del') removeSents([s.id]);
   else if (a==='jump'){ const i=S.items.findIndex(x=>s.t>=x.start-0.01 && s.t<x.end); if (i>=0){ closeSheets(); setCur(i); playFrom(i); } else toast('الجملة دي مش موجودة في الملف المفتوح دلوقتي.'); }
 });
@@ -2178,6 +2221,203 @@ $('sPrint').onclick = () => { document.body.classList.add('print-sents'); const 
 HL.bind($('wList'),'.wc',(el,c)=>{ const w=S.words.find(x=>x.id===el.dataset.id); if(!w) return; if(c) w.hl=c; else delete w.hl; dirty(); renderWords(); },el=>(S.words.find(x=>x.id===el.dataset.id)||{}).hl,
   el=>{ const w=S.words.find(x=>x.id===el.dataset.id); if(!w) return null; return { label: w.diff?'✕ شيل من بنك الاختلافات':'📌 ضيف لبنك الاختلافات', on:!!w.diff, fn:()=>{ if(w.diff) delete w.diff; else w.diff=true; dirty(); renderWords(); toast(w.diff?'📌 اتضافت لبنك الاختلافات':'اتشالت من بنك الاختلافات'); } }; });
 HL.bind($('sList'),'.wc',(el,c)=>{ const s=S.sents.find(x=>x.id===el.dataset.id); if(!s) return; if(c) s.hl=c; else delete s.hl; dirty(); renderSents(); },el=>(S.sents.find(x=>x.id===el.dataset.id)||{}).hl);
+/* ---------- Stammformen -> all tenses, spoken ---------- */
+const ERF={"bleiben": "bleibt", "gedeihen": "gedeiht", "leihen": "leiht", "meiden": "meidet", "preisen": "preist", "reiben": "reibt", "scheiden": "scheidet", "scheinen": "scheint", "schreiben": "schreibt", "schreien": "schreit", "schweigen": "schweigt", "speien": "speit", "steigen": "steigt", "treiben": "treibt", "weisen": "weist", "verzeihen": "verzeiht", "beißen": "beißt", "bleichen": "bleicht", "gleichen": "gleicht", "gleiten": "gleitet", "greifen": "greift", "kneifen": "kneift", "leiden": "leidet", "pfeifen": "pfeift", "reißen": "reißt", "reiten": "reitet", "scheißen": "scheißt", "schleichen": "schleicht", "schleifen": "schleift", "schmeißen": "schmeißt", "schneiden": "schneidet", "schreiten": "schreitet", "streichen": "streicht", "streiten": "streitet", "weichen": "weicht", "biegen": "biegt", "bieten": "bietet", "fliegen": "fliegt", "fliehen": "flieht", "fließen": "fließt", "frieren": "friert", "genießen": "genießt", "gießen": "gießt", "kriechen": "kriecht", "riechen": "riecht", "schieben": "schiebt", "schießen": "schießt", "schließen": "schließt", "sieden": "siedet", "sprießen": "sprießt", "stieben": "stiebt", "triefen": "trieft", "verdrießen": "verdrießt", "verlieren": "verliert", "wiegen": "wiegt", "ziehen": "zieht", "lügen": "lügt", "trügen": "trügt", "liegen": "liegt", "saufen": "säuft", "saugen": "saugt", "schnauben": "schnaubt", "binden": "bindet", "dingen": "dingt", "dringen": "dringt", "finden": "findet", "gelingen": "gelingt", "klingen": "klingt", "ringen": "ringt", "schlingen": "schlingt", "schinden": "schindet", "schwinden": "schwindet", "schwingen": "schwingt", "singen": "singt", "sinken": "sinkt", "springen": "springt", "stinken": "stinkt", "trinken": "trinkt", "winden": "windet", "wringen": "wringt", "zwingen": "zwingt", "beginnen": "beginnt", "gewinnen": "gewinnt", "glimmen": "glimmt", "klimmen": "klimmt", "rinnen": "rinnt", "schwimmen": "schwimmt", "sinnen": "sinnt", "spinnen": "spinnt", "bergen": "birgt", "bersten": "birst", "dreschen": "drischt", "erschrecken": "erschrickt", "fechten": "ficht", "flechten": "flicht", "gelten": "gilt", "helfen": "hilft", "melken": "melkt", "quellen": "quillt", "schelten": "schilt", "schmelzen": "schmilzt", "schwellen": "schwillt", "sterben": "stirbt", "verderben": "verdirbt", "werben": "wirbt", "werfen": "wirft", "befehlen": "befiehlt", "brechen": "bricht", "empfehlen": "empfiehlt", "gebären": "gebiert", "nehmen": "nimmt", "sprechen": "spricht", "stechen": "sticht", "stehlen": "stiehlt", "treffen": "trifft", "bewegen": "bewegt", "gären": "gärt", "heben": "hebt", "pflegen": "pflegt", "scheren": "schert", "wägen": "wägt", "weben": "webt", "erlöschen": "erlischt", "schwören": "schwört", "essen": "isst", "fressen": "frisst", "geben": "gibt", "genesen": "genest", "geschehen": "geschieht", "lesen": "liest", "messen": "misst", "sehen": "sieht", "treten": "tritt", "vergessen": "vergisst", "bitten": "bittet", "sitzen": "sitzt", "backen": "bäckt", "fahren": "fährt", "graben": "gräbt", "laden": "lädt", "schaffen": "schafft", "schlagen": "schlägt", "tragen": "trägt", "wachsen": "wächst", "waschen": "wäscht", "blasen": "bläst", "braten": "brät", "fallen": "fällt", "halten": "hält", "lassen": "lässt", "raten": "rät", "schlafen": "schläft", "heißen": "heißt", "empfangen": "empfängt", "fangen": "fängt", "hauen": "haut", "laufen": "läuft", "stoßen": "stößt", "rufen": "ruft", "hängen": "hängt", "gehen": "geht", "stehen": "steht", "kommen": "kommt", "tun": "tut", "wissen": "weiß", "mahlen": "mahlt", "salzen": "salzt", "spalten": "spaltet", "brennen": "brennt", "bringen": "bringt", "denken": "denkt", "kennen": "kennt", "nennen": "nennt", "rennen": "rennt", "senden": "sendet", "wenden": "wendet", "sein": "ist", "haben": "hat", "werden": "wird", "können": "kann", "müssen": "muss", "dürfen": "darf", "sollen": "soll", "wollen": "will", "mögen": "mag"}, K2F={'helfen':'hülfe','sterben':'stürbe','werben':'würbe','werfen':'würfe','verderben':'verdürbe','stehen':'stünde','gelten':'gälte','schelten':'schölte','beginnen':'begänne','gewinnen':'gewönne','schwimmen':'schwömme','spinnen':'spönne','sinnen':'sänne','rinnen':'ränne','befehlen':'befähle','empfehlen':'empfähle','stehlen':'stähle','bergen':'bärge','bersten':'bärste','heben':'höbe','schwören':'schwüre','brennen':'brennte','kennen':'kennte','nennen':'nennte','rennen':'rennte','senden':'sendete','wenden':'wendete','bringen':'brächte','denken':'dächte','mahlen':'mahlte','salzen':'salzte','spalten':'spaltete','sein':'wäre','haben':'hätte','werden':'würde','wissen':'wüsste','können':'könnte','müssen':'müsste','dürfen':'dürfte','sollen':'sollte','wollen':'wollte','mögen':'möchte','backen':'büke'}, IMPF={'essen':'iss','fressen':'friss','geben':'gib','lesen':'lies','messen':'miss','sehen':'sieh','treten':'tritt','vergessen':'vergiss','nehmen':'nimm','sprechen':'sprich','stechen':'stich','stehlen':'stiehl','treffen':'triff','brechen':'brich','befehlen':'befiehl','empfehlen':'empfiehl','gebären':'gebier','helfen':'hilf','bergen':'birg','bersten':'birst','dreschen':'drisch','erschrecken':'erschrick','fechten':'ficht','flechten':'flicht','gelten':'gilt','quellen':'quill','schelten':'schilt','schmelzen':'schmilz','schwellen':'schwill','sterben':'stirb','verderben':'verdirb','werben':'wirb','werfen':'wirf','erlöschen':'erlisch','sein':'sei','tun':'tu','werden':'werde'}, DUF={'halten':'hältst','raten':'rätst','braten':'brätst','treten':'trittst','gelten':'giltst','schelten':'schiltst','fechten':'fichtst','flechten':'flichtst','bersten':'birst','laden':'lädst'};
+const SPJ={sein:['bin','bist','ist','sind','seid','sind'],haben:['habe','hast','hat','haben','habt','haben'],werden:['werde','wirst','wird','werden','werdet','werden'],wissen:['weiß','weißt','weiß','wissen','wisst','wissen'],tun:['tue','tust','tut','tun','tut','tun'],können:['kann','kannst','kann','können','könnt','können'],müssen:['muss','musst','muss','müssen','müsst','müssen'],dürfen:['darf','darfst','darf','dürfen','dürft','dürfen'],sollen:['soll','sollst','soll','sollen','sollt','sollen'],wollen:['will','willst','will','wollen','wollt','wollen'],mögen:['mag','magst','mag','mögen','mögt','mögen']};
+const PRON=['ich','du','er/sie/es','wir','ihr','sie/Sie'];
+const tdE=s=>/[td]$/.test(s), stemJ=i=>i.endsWith('en')?i.slice(0,-2):i.slice(0,-1);
+function conjGen(inf,pr,aux,part){
+  const s=stemJ(inf), sein=aux==='ist';
+  let g;
+  if (SPJ[inf]) g=SPJ[inf]; else {
+    const er=ERF[inf]||s+'t'; let du;
+    if (DUF[inf]) du=DUF[inf];
+    else if (er.endsWith('t')){ const b=(er.endsWith('et')&&tdE(er.slice(0,-2)))?er.slice(0,-2):er.slice(0,-1); du=tdE(b)?b+'est':b+(/[sßzx]$/.test(b)?'t':'st'); }
+    else du=er+'st';
+    g=[s+'e',du,er,inf,s+(tdE(s)?'et':'t'),inf];
+  }
+  let pt;
+  if (pr==='wurde') pt=[pr,'wurdest',pr,'wurden','wurdet','wurden'];
+  else if (/te$/.test(pr)) pt=[pr,pr+'st',pr,pr+'n',pr+'t',pr+'n'];
+  else { const du=pr+(/(s|ß|z|sch|d|t)$/.test(pr)?'est':'st'), pl=pr+(pr.endsWith('ie')?'n':'en'); pt=[pr,du,pr,pl,pr+(tdE(pr)?'et':'t'),pl]; }
+  let kb=K2F[inf];
+  if (!kb){ let p=pr; if (!/te$/.test(p)){ const m=[...p.matchAll(/au|a|o|u/g)].pop(); if (m) p=p.slice(0,m.index)+({au:'äu',a:'ä',o:'ö',u:'ü'})[m[0]]+p.slice(m.index+m[0].length); } kb=/te$/.test(p)?p:p+'e'; }
+  let K2=inf==='sein'?['wäre','wärst','wäre','wären','wärt','wären']:[kb,kb+'st',kb,kb+'n',kb+'t',kb+'n'];
+  if (inf==='sein') pt=['war','warst','war','waren','wart','waren'];
+  const perf=SPJ[sein?'sein':'haben'], plus=sein?['war','warst','war','waren','wart','waren']:['hatte','hattest','hatte','hatten','hattet','hatten'], w=SPJ.werden;
+  const k1=inf==='sein'?['sei','seist','sei','seien','seiet','seien']:[s+'e',s+'est',s+'e',inf,s+'et',inf];
+  const sec=(t,f)=>({t,rows:f.map((x,i)=>[PRON[i]+' '+x,''])});
+  const out=[sec('Präsens - المضارع',g),sec('Präteritum - الماضي البسيط',pt),sec('Perfekt - الماضي التام',perf.map(x=>x+' '+part)),sec('Plusquamperfekt - الماضي الأسبق',plus.map(x=>x+' '+part)),sec('Futur I - المستقبل',w.map(x=>x+' '+inf)),sec('Futur II - المستقبل التام',w.map(x=>x+' '+part+' '+(sein?'sein':'haben'))),sec('Konjunktiv I - الكلام المنقول',k1),sec('Konjunktiv II - التمني والشرط',K2)];
+  const du=IMPF[inf]||(tdE(s)?s+'e':s), ihr=inf==='sein'?'seid':inf==='tun'?'tut':s+(tdE(s)?'et':'t'), sie=inf==='sein'?'seien':inf;
+  out.push({t:'Imperativ - الأمر',rows:[[du+'!',''],[ihr+'!',''],[sie+' Sie!','']]});
+  out.push({t:'Partizip',rows:[[(inf==='sein'?'seiend':inf+'d'),''],[part,'']]});
+  return out;
+}
+function parseStamm(text){
+  const out=[], re=/^\s*(?:sich\s+)?([a-zäöüß]+)\s*[,;]\s*([a-zäöüß]+)\s*[,;]\s*(ist|hat)\s+([a-zäöüß]+)\s*[,.;]*\s*$/i;
+  for (const l of text.split(/\r?\n/)){ const m=l.match(re); if (m) out.push({lemma:m[1].toLowerCase(), ar:'', sections:conjGen(m[1].toLowerCase(),m[2].toLowerCase(),m[3].toLowerCase(),m[4].toLowerCase())}); }
+  return out.length?out:null;
+}
+let CJ={on:false};
+async function playConj(w){
+  stop(); const id=++S.run; CJ.on=true; const b=$('conjModal').querySelector('[data-k="speakall"]'); if (b) b.textContent='⏹ إيقاف';
+  try{
+    for (const sec of w.conj){
+      await speak(sec.t.split(' - ')[0],'de',id); await sleep(300,id);
+      for (const r of sec.rows){ check(id); await speak(r[0].replace(/^er\/sie\/es /,'er ').replace(/^sie\/Sie /,'sie ').replace(/!/g,''),'de',id); await sleep(350,id); }
+      await sleep(500,id);
+    }
+  }catch(e){}
+  CJ.on=false; const b2=$('conjModal').querySelector('[data-k="speakall"]'); if (b2) b2.textContent='🔊 انطق كل الأزمنة';
+}
+
+/* ---------- pins, word colours, verb conjugation ---------- */
+const COLORS=['#ef4444','#f59e0b','#22c55e','#3b82f6','#a855f7','#ec4899'];
+function pinSvg(p){ return `<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1C6 1 1 5.8 1 11.8 1 19.5 12 31 12 31s11-11.5 11-19.2C23 5.8 18 1 12 1z" fill="${p?p.c:'none'}" stroke="${p?p.c:'currentColor'}" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="${p?'#fff':'currentColor'}"/></svg>`; }
+function pinNote(p){ return p ? `<div class="pnote" dir="auto" style="--pc:${p.c}">${p.t?esc(p.t):'📍'}</div>` : ''; }
+const pinsMap = () => P ? (P.pins||(P.pins={})) : (S.samplePins||(S.samplePins={}));
+const pinOf = i => S.items[i] ? pinsMap()[itemKey(S.items[i])] : null;
+function pinItem(i){
+  if (!S.items[i]) return; const map=pinsMap(), k=itemKey(S.items[i]);
+  stop(); pinEdit(map[k], p=>{ if (p) map[k]=p; else delete map[k]; dirty(0); renderList(); showCur(); markActive(false); });
+}
+function showCurPin(){ const p=pinOf(S.cur); $('curPin').innerHTML=pinSvg(p)+' دبوس'; $('curNote').innerHTML=pinNote(p); }
+$('curPin').onclick = () => pinItem(S.cur);
+$('onlyPin').addEventListener('change', applySearch);
+
+function modal(id, title){
+  let m=$(id);
+  if (!m){
+    m=document.createElement('div'); m.id=id; m.className='sheet top3'; m.dir='rtl'; m.hidden=true;
+    m.innerHTML=`<div class="panel" role="dialog" aria-modal="true" style="width:min(560px,100%)"><div class="dhead"><h2></h2><button class="xbtn" type="button" data-close aria-label="إغلاق">✕</button></div><div class="pbody"></div></div>`;
+    document.body.appendChild(m);
+    m.addEventListener('click', e => { if (e.target===m || e.target.closest('[data-close]')){ m.hidden=true; stop(); } });
+  }
+  m.querySelector('h2').textContent=title; m.hidden=false;
+  return [m, m.querySelector('.pbody')];
+}
+const swatches = sel => `<div class="swatches">${COLORS.map(c=>`<button type="button" style="--c:${c}" data-c="${c}" class="${c===sel?'on':''}" aria-label="لون"></button>`).join('')}</div>`;
+function pinEdit(pin, done){
+  const [m,b]=modal('pinModal','📍 دبوس وملاحظة'); let c=pin?pin.c:COLORS[0];
+  b.innerHTML=`<textarea class="inp" rows="5" dir="auto" placeholder="اكتب ملاحظتك هنا…"></textarea>${swatches(c)}<div class="tools"><button type="button" class="btn primary" data-k="ok">حفظ</button>${pin?'<button type="button" class="btn" data-k="del">شيل الدبوس</button>':''}</div>`;
+  const t=b.querySelector('textarea'); t.value=pin?pin.t:'';
+  b.onclick = e => {
+    const x=e.target.closest('button'); if (!x) return;
+    if (x.dataset.c){ c=x.dataset.c; for (const s of b.querySelectorAll('[data-c]')) s.classList.toggle('on', s===x); return; }
+    m.hidden=true; done(x.dataset.k==='del' ? null : {t:t.value.trim(), c});
+  };
+  t.focus();
+}
+function colorWord(w){
+  const [m,b]=modal('colorModal','🎨 لون الكلمة');
+  b.innerHTML=swatches(w.tc)+'<div class="tools"><button type="button" class="btn" data-k="none">من غير لون</button></div>';
+  b.onclick = e => { const x=e.target.closest('button'); if (!x) return; if (x.dataset.c) w.tc=x.dataset.c; else delete w.tc; m.hidden=true; dirty(0); renderWords(); };
+}
+const WSPLIT=/(\p{L}+(?:-\p{L}+)*)/u;
+function colored(s){
+  return s.de.split(WSPLIT).map((x,i)=>{ const c=s.wc&&s.wc[i]; return c && c[1]===x ? `<b class="cw" style="color:${c[0]}">${esc(x)}</b>` : esc(x); }).join('');
+}
+function colorSent(s){
+  const [m,b]=modal('colorModal','🎨 لون كلمة في الجملة'); let c=COLORS[0];
+  const draw=()=>{
+    b.innerHTML=`<p class="note">اختار اللون، وبعدين دوس على الكلمة. دوسة تانية بنفس اللون تشيله.</p>${swatches(c)}<div class="cwords">${s.de.split(WSPLIT).map((x,i)=>i%2?`<button type="button" data-i="${i}" data-w="${esc(x)}" style="${s.wc&&s.wc[i]&&s.wc[i][1]===x?`color:${s.wc[i][0]};font-weight:700`:''}">${esc(x)}</button>`:'').join('')}</div><div class="tools"><button type="button" class="btn primary" data-close>تم</button><button type="button" class="btn" data-k="clear">امسح كل الألوان</button></div>`;
+  };
+  b.onclick = e => {
+    const x=e.target.closest('button'); if (!x || x.hasAttribute('data-close')) return;
+    e.stopPropagation();
+    if (x.dataset.c) c=x.dataset.c;
+    else if (x.dataset.k==='clear') delete s.wc;
+    else if (x.dataset.i){ const i=x.dataset.i; s.wc=s.wc||{}; if (s.wc[i] && s.wc[i][0]===c && s.wc[i][1]===x.dataset.w) delete s.wc[i]; else s.wc[i]=[c,x.dataset.w]; }
+    dirty(0); renderSents(); draw();
+  };
+  draw();
+}
+
+function parseConj(text, fallback){
+  const verbs=[]; let v=null, sec=null;
+  const newVerb=(lemma,ar)=>{ v={lemma,ar,sections:[]}; verbs.push(v); sec=null; };
+  for (let l of text.split(/\r?\n/)){
+    l=l.replace(/\*\*|`/g,'').trim();
+    if (!l || /^[|\s:-]+$/.test(l)) continue;
+    let m;
+    if ((m=l.match(/^#+\s*(.+)$/)) && !/^\[/.test(m[1])){ const [a,...r]=m[1].split(/\s*[=|]\s*/); newVerb(a.trim(), r.join(' ').trim()); continue; }
+    if ((m=l.match(/^#*\s*\[(.+)\]\s*:?$/))){ if (!v){ if (!fallback) continue; newVerb(fallback,''); } sec={t:m[1].trim(), rows:[]}; v.sections.push(sec); continue; }
+    if (!sec) continue;
+    l=l.replace(/^\|\s*|\s*\|$/g,'').replace(/^[-•*]\s+/,'');
+    let p=l.split(/\s*[=|\t]\s*/);
+    if (p.length<2){ const k=l.search(/[\u0600-\u06FF]/); p = k>0 ? [l.slice(0,k).replace(/[\s:–—-]+$/,''), l.slice(k)] : [l,'']; }
+    if (p[0]) sec.rows.push([p[0].trim(), p.slice(1).join(' ').trim()]);
+  }
+  return verbs.map(x=>({...x, sections:x.sections.filter(s=>s.rows.length)})).filter(x=>x.lemma && x.sections.length);
+}
+function importConj(text, cur){
+  const list=parseStamm(text)||parseConj(text, cur&&cur.lemma);
+  if (list.length && !P){ const w0=S.words, s0=S.sents; ensureProject(); P.words.push(...w0); P.sents.push(...s0); }
+  const norm=s=>s.toLowerCase().replace(/^sich\s+/,'').trim();
+  let last=null;
+  for (const x of list){
+    let w = cur && norm(cur.lemma)===norm(x.lemma) ? cur : S.words.find(y=>y.pos==='verb' && norm(y.lemma)===norm(x.lemma)) || S.words.find(y=>y.pos==='unk' && norm(y.lemma)===norm(x.lemma));
+    if (!w){ w={id:uid(), lemma:x.lemma, pos:'verb', art:'', plural:'', en:'', ar:x.ar, forms:'', count:0, ex:null, known:false, order:S.words.length, manual:true}; S.words.push(w); const bin=trash(); for (let k=bin.length-1;k>=0;k--) if (sameWord(bin[k],w)) bin.splice(k,1); }
+    w.pos='verb'; w.conj=x.sections; if (x.ar && !w.ar) w.ar=x.ar; last=w;
+  }
+  if (list.length){ dirty(0); renderWords(); }
+  return {n:list.length, last};
+}
+function conjPrompt(lemma){
+  return `صرّف ${lemma?'الفعل الألماني «'+lemma+'»':'الأفعال الألمانية التالية: (اكتب الأفعال هنا)'} في كل الأزمنة، مع ترجمة كل جملة بالعربي.
+رد بالشكل ده بالظبط، من غير أي شرح ولا جداول:
+# المصدر = معناه بالعربي
+[Präsens - المضارع]
+ich ... = ...
+du ... = ...
+er/sie/es ... = ...
+wir ... = ...
+ihr ... = ...
+sie/Sie ... = ...
+وكمّل بنفس الشكل لكل الأقسام دي:
+[Präteritum - الماضي البسيط]
+[Perfekt - الماضي التام]
+[Plusquamperfekt - الماضي الأسبق]
+[Futur I - المستقبل]
+[Futur II - المستقبل التام]
+[Konjunktiv I - الكلام المنقول]
+[Konjunktiv II - التمني والشرط]
+[Imperativ - الأمر]
+[Partizip - اسم الفاعل والمفعول]`;
+}
+function openConj(w, paste, auto){
+  const [m,b]=modal('conjModal', w?'📖 تصريف '+w.lemma:'📖 لصق تصريفات الأفعال');
+  const has=w && w.conj && !paste;
+  b.innerHTML = has
+    ? `<div class="cj">${w.conj.map(s=>`<h4 dir="auto">${esc(s.t)}</h4>${s.rows.map(r=>`<div class="cjr" dir="rtl"><button type="button" class="ib" data-say="${esc(r[0])}" aria-label="اسمع">🔊</button><span>${esc(r[1])}</span><span class="d">${esc(r[0])}</span></div>`).join('')}`).join('')}</div><div class="tools"><button type="button" class="btn primary" data-k="speakall">🔊 انطق كل الأزمنة</button><button type="button" class="btn" data-k="again">لصق تصريف جديد</button></div>`
+    : `<p class="note">الصق الأفعال بالشكل ده (سطر لكل فعل): <b dir="ltr">bleiben, blieb, ist geblieben,</b> وهيتصرّف ويتنطق كل الأزمنة لوحده. أو الصق تصريف جاهز بالعربي.</p><label class="btn primary filebtn">📄 استيراد ملف تصريفات (txt)<input type="file" data-r="file" accept=".txt,text/plain"></label><button type="button" class="btn" data-k="copy">انسخ الطلب</button><textarea class="inp" data-r="req" rows="4" readonly hidden></textarea><textarea class="inp" data-r="in" rows="8" dir="auto" placeholder="# gehen = يروح&#10;[Präsens - المضارع]&#10;ich gehe = أنا بروح&#10;du gehst = إنت بتروح"></textarea><button type="button" class="btn primary" data-k="add">ضيف</button>`;
+  b.onchange = async e => {
+    const f=e.target.files&&e.target.files[0]; if (!f) return;
+    const r=importConj(await f.text(), w);
+    if (!r.n) return toast('الملف ده مافيهوش تصريفات بالشكل المطلوب.', 6000);
+    toast(`اتضاف تصريف ${r.n} فعل ✓`); openConj(r.last,false,true);
+  };
+  b.onclick = async e => {
+    const x=e.target.closest('button'); if (!x) return;
+    if (x.dataset.say){ stop(); speak(x.dataset.say.replace('er/sie/es','er').replace('sie/Sie','sie'),'de',S.run).catch(()=>{}); }
+    else if (x.dataset.k==='again') openConj(w, true);
+    else if (x.dataset.k==='speakall'){ if (CJ.on) stop(); else playConj(w); }
+    else if (x.dataset.k==='copy'){
+      const t=conjPrompt(w&&w.lemma);
+      try{ await navigator.clipboard.writeText(t); toast('الطلب اتنسخ ✓'); }
+      catch(err){ const a=b.querySelector('[data-r="req"]'); a.hidden=false; a.value=t; a.select(); toast('انسخ الطلب من المربع.'); }
+    } else if (x.dataset.k==='add'){
+      const r=importConj(b.querySelector('[data-r="in"]').value, w);
+      if (!r.n) return toast('مش قادر أقرأ التصريف. لازم سطر [الزمن] وتحته: الألماني = العربي', 6000);
+      toast(`اتضاف تصريف ${r.n} فعل ✓`); openConj(r.last,false,true);
+    }
+  };
+  if (auto && w && w.conj) playConj(w);
+}
+$('wConj').onclick = () => openConj(null);
+$('wAll').checked = store.get('shadow2.wall', true);
+$('wAll').onchange = () => store.set('shadow2.wall', $('wAll').checked);
+
 /* ---------- start: reopen the last project ---------- */
 setSpeed($('speed').value, false);
 S.loading=true; S.deRaw=toCues(SAMPLE_DE); S.arRaw=toCues(SAMPLE_AR); build(); applyBlur(); S.loading=false; setName();
