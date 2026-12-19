@@ -508,6 +508,7 @@ kbd{font-family:var(--f-mono);font-size:.74rem;padding:1px 6px;border:1px solid 
         <button class="btn" id="bPrev" title="السابق (↑)"><svg viewBox="0 0 24 24"><path d="M18 5h-2v14h2zM14.5 12 5 5v14z"/></svg><span>السابق</span></button>
         <button class="btn primary" id="bPlay" title="تشغيل / إيقاف (مسافة)"><svg viewBox="0 0 24 24" id="playIcon"><path d="M7 5v14l11-7z"/></svg><span id="playLbl">شغّل الجملة</span></button>
         <button class="btn" id="bNext" title="التالي (↓)"><span>التالي</span><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM9.5 12 19 5v14z"/></svg></button>
+        <button class="btn" id="bStart" title="ابدأ من أول الفيلم / أول النطاق"><span>⏮ من الأول</span></button>
         <button class="btn icon" id="bReplay" title="أعد الجملة (R)" aria-label="أعد الجملة"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
       </div>
 
@@ -1126,7 +1127,7 @@ async function playFrom(i){
   if (window.speechSynthesis) speechSynthesis.getVoices();
   try {
     const from=Math.max(0,(+$('rFrom').value||1)-1), to=Math.min(S.items.length-1,(+$('rTo').value||S.items.length)-1);
-    let k=i, skipped=0, last=-1;
+    let k=Math.max(i,from), skipped=0, last=-1;
     while (true){
       if (k>to || k>=S.items.length){ if ($('loop').checked && $('auto').checked){ k=from; } else break; }
       const rr=repsOf(k), will = rr.de+rr.ar>0 && (!$('onlyStar').checked || isStar(k));
@@ -1172,6 +1173,7 @@ media.addEventListener('timeupdate', () => {
 /* ---------- controls ---------- */
 $('bPlay').onclick = () => S.running ? (stop(), status('متوقف')) : playFrom(S.cur);
 $('bReplay').onclick = () => playFrom(S.cur);
+$('bStart').onclick = () => { const from=Math.max(0,(+$('rFrom').value||1)-1); stop(); setCur(from); if (S.hasMedia){ try{ media.currentTime=Math.max(0,S.items[from].start+offset()-(+$('padB').value||0)/1000); }catch(e){} } playFrom(from); };
 $('bNext').onclick = () => { const was=S.running; stop(); setCur(S.cur+1); if (was) playFrom(S.cur); };
 $('bPrev').onclick = () => { const was=S.running; stop(); setCur(S.cur-1); if (was) playFrom(S.cur); };
 document.addEventListener('keydown', e => {
@@ -1435,7 +1437,7 @@ async function doLoadSub(file, lang){
   if (fresh || P.name==='مشروع جديد'){ P.name=baseName(file.name); setName(); }
   if (lang==='ar'){ S.arRaw=cues; S.arName=file.name; setSlot('slotAr','vAr',file.name, cues.length+' سطر'); }
   else {
-    if (P.deName && P.deName!==file.name){ P.reps={m:{},r:{}}; P.stars={}; P.done={}; P.pins={}; }
+    if (P.deName && P.deName!==file.name){ P.reps={m:{},r:{}}; P.stars={}; P.done={}; }
     S.deRaw=cues; S.deName=file.name; S.cur=0; setSlot('slotDe','vDe',file.name, cues.length+' سطر');
     for (const m of ['m','r']){ const old=store.get('shadow2.reps.'+file.name+'|'+m, null); if (old && !Object.keys(P.reps[m]).length) P.reps[m]=old; }
   }
